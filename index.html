@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Отдел ценников</title>
+<meta name="claude:search" content="Генератор ценников A4 в Word для мебельного салона: диваны, кресла, столы и стулья по шаблонам. Для стола или стула вставляете строку из отчёта 1С, и фото нужной расцветки, размеры и материалы подставляются из каталога; остаётся указать цену, посмотреть превью и скачать .docx. Похоже на рабочее место отдела ценников.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<link href="fonts.css" rel="stylesheet">
+<style>
+/* VOICE: рабочее место продавца, деловой и быстрый
+   IDEA: лист ценника, который заполняется на глазах, как в типографии
+   PICTURE: живое превью A4 ценника справа, точная копия шаблона
+   COLOUR and TYPE: белый, чёрный, фирменный красный C00000; PT Sans / PT Sans Narrow
+   LAYOUT: форма в одну колонку слева, превью справа; на телефоне превью сверху */
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ee,#17151a);--card:light-dark(#fff,#221f26);--ink:light-dark(#141214,#f1eef2);--mut:light-dark(#6b6670,#a8a1ad);--line:light-dark(#dcd8d4,#3a3540);--red:#c00000}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "PT Sans",Arial,sans-serif;overflow-x:clip}
+header{padding:20px max(4vw,16px) 8px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline}
+h1{font:700 clamp(28px,4vw,40px)/1.05 "PT Sans Narrow","PT Sans",sans-serif;margin:0}
+header p{margin:0;color:var(--mut)}
+#inst{margin-left:auto;align-self:center;background:#c00000;border-color:#c00000;color:#fff}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:24px;padding:12px max(4vw,16px) 48px;max-width:1300px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.pv{order:-1}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card+.card{margin-top:16px}
+h2{font-size:19px;margin:0 0 12px}
+label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
+input,select{width:100%;font:16px "PT Sans",sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:light-dark(#fff,#18161b);color:var(--ink);min-height:44px}
+input[type=color]{padding:4px;width:64px;flex:none}
+input[type=range]{padding:0;border:0;min-height:30px;accent-color:var(--red)}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+@media(max-width:480px){.row{grid-template-columns:minmax(0,1fr)}}
+.hint{font-size:13px;color:var(--mut);margin:6px 0 0}
+.guess{display:inline-block;font-size:12px;background:light-dark(#fff2cc,#4a3d10);color:light-dark(#6b5200,#ffe08a);border-radius:6px;padding:1px 6px;margin-left:6px}
+button{font:700 16px "PT Sans",sans-serif;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.main{background:var(--red);border-color:var(--red);color:#fff;width:100%;font-size:18px}
+button.shot{background:#1f4e9e;border-color:#1f4e9e;color:#fff;width:100%;font-size:18px;margin-top:10px}
+button.shot:disabled,button.main:disabled{opacity:.6;cursor:wait}
+button:disabled{opacity:.5;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;margin:12px 0 0}
+.chk input{width:22px;min-height:22px}
+a{color:var(--red)}
+#msg{min-height:22px;margin-top:10px;font-size:14px}
+.pv{position:sticky;top:12px;align-self:start}
+.pvw{container-type:inline-size;width:100%}
+.sheet{--p:calc(100cqw / 595.3);position:relative;background:#fff;color:#000;width:100%;aspect-ratio:595.3/841.9;border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.18);overflow:hidden;font-family:Aptos,Calibri,Carlito,"PT Sans",sans-serif;font-weight:700;line-height:1.2}
+.sheet>*{position:absolute}
+.sheet .logo{left:calc(84.15*var(--p));top:calc(7.1*var(--p));width:calc(420*var(--p));height:calc(126.6*var(--p))}
+.sheet .frame{left:calc(32.55*var(--p));top:calc(136.1*var(--p));width:calc(527.4*var(--p));height:calc(259.8*var(--p));border:calc(1*var(--p)) solid #030e13;border-radius:calc(43.3*var(--p))}
+.sheet .sofa{left:calc(43.2*var(--p));top:calc(156*var(--p));width:calc(501.5*var(--p));height:calc(210*var(--p));display:flex;align-items:center;justify-content:center;color:#999;font-weight:400;font-size:calc(14*var(--p))}
+.sheet .sofa img{width:100%;height:100%;object-fit:fill}
+.sheet .t1{left:calc(28.35*var(--p));top:calc(404*var(--p));width:calc(546*var(--p));font-size:calc(26*var(--p));white-space:nowrap}
+.sheet .t1 b{color:#c00000;font-size:calc(40*var(--p))}
+.sheet .t1 small{font-size:calc(21*var(--p))}
+.sheet .t2{left:calc(28.35*var(--p));top:calc(452*var(--p));font-size:calc(21*var(--p));white-space:nowrap}
+.sheet .t2 em{font-style:normal;color:#c00000}
+.sheet table{left:calc(29*var(--p));top:calc(508*var(--p));width:calc(531.1*var(--p));border-collapse:collapse;table-layout:fixed;font-family:"Times New Roman","Liberation Serif",serif;line-height:1.15}
+.sheet td{border:1px solid #e8e8e8;padding:0 calc(5.4*var(--p));vertical-align:top;font-size:calc(20*var(--p));overflow:hidden}
+.sheet tr:nth-child(1){height:calc(31.6*var(--p))}.sheet tr:nth-child(2){height:calc(31.1*var(--p))}.sheet tr:nth-child(3),.sheet tr:nth-child(4){height:calc(27.6*var(--p))}.sheet tr:nth-child(5){height:calc(57.6*var(--p))}
+.sheet td.v25{font-size:calc(25*var(--p))}.sheet td.v22{font-size:calc(22*var(--p))}.sheet td.v18{font-size:calc(18*var(--p))}
+.sheet .war{color:#c00000;font-size:calc(16*var(--p));margin-top:calc(18*var(--p))}
+.sheet .price{left:calc(28.35*var(--p));width:calc(531.6*var(--p));top:calc(738*var(--p));text-align:center;font-size:calc(36*var(--p));white-space:nowrap}
+.sheet .price b{color:#c00000;font-size:calc(67*var(--p))}
+.sheet .price span.cur{color:#c00000;font-size:calc(48*var(--p))}
+canvas{display:none}
+.seg{display:flex;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:0 0 6px}
+.seg label{flex:1;margin:0;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;cursor:pointer;color:var(--ink);font-size:16px;font-weight:700}
+.seg label+label{border-left:1px solid var(--line)}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg label:has(input:checked){background:var(--red);color:#fff}
+.seg label:has(input:focus-visible){outline:2px solid var(--red);outline-offset:-3px}
+body:not([data-kind=sofa]) .sofa-only{display:none!important}
+body:not([data-kind=arm]) .arm-only{display:none!important}
+body:not([data-kind=table]):not([data-kind=chair]) .tc-only{display:none!important}
+body:not([data-kind=table]) .table-only{display:none!important}
+.sheet:not(.ac) .ac-only,.sheet:not(.tb) .tb-only{display:none!important}
+.sheet.tb .t1,.sheet.tb .t2,.sheet.tb table,.sheet.tb #pline{display:none}
+.sheet.tb .logo{left:calc(100.2*var(--p));top:0;width:calc(388*var(--p));height:calc(129*var(--p))}
+.sheet.tb .frame{left:calc(29.8*var(--p));top:calc(150*var(--p));width:calc(527.4*var(--p));height:calc(247.7*var(--p));border-radius:calc(41*var(--p))}
+.sheet.tb .sofa{left:calc(78*var(--p));top:calc(161*var(--p));width:calc(419.1*var(--p));height:calc(229*var(--p))}
+.sheet .tt{left:calc(49.6*var(--p));top:calc(414*var(--p));font-size:calc(21*var(--p));line-height:1.2;white-space:nowrap}
+.sheet .tt b{color:#c00000;font-size:calc(var(--tn,34)*var(--p))}.sheet #p_tcolor{font-size:calc(var(--tc,21)*var(--p))}
+.sheet .tbl{left:calc(52*var(--p));top:calc(512*var(--p));font-size:calc(18*var(--p));white-space:nowrap}
+.sheet .tbl div{height:calc(32*var(--p));display:flex;align-items:baseline;gap:calc(5*var(--p))}
+.sheet .tbl div.big{height:calc(39*var(--p))}
+.sheet .tbl div[hidden]{display:none}
+.sheet .tbl div::before{content:"➤";font-size:calc(11*var(--p));margin-right:calc(6*var(--p));font-family:"Segoe UI Symbol","DejaVu Sans",sans-serif}
+.sheet .tbl span{font-size:calc(20*var(--p))}.sheet .tbl .big span{font-size:calc(26*var(--p))}
+.sheet .tp{left:calc(42.6*var(--p));top:calc(742*var(--p));font-size:calc(39*var(--p));white-space:nowrap;line-height:1.2}
+.sheet .tp b{color:#c00000;font-size:calc(var(--tps,65)*var(--p))}.sheet .tbl #p_tmat{font-size:calc(var(--tm,20)*var(--p))}
+.sheet .t3{left:calc(28.35*var(--p));width:calc(531.6*var(--p));top:calc((690 - .842*var(--ns,58))*var(--p));text-align:center;white-space:nowrap;line-height:1;font-family:Calibri,Carlito,"PT Sans",Arial,sans-serif;font-weight:400;font-size:calc(28*var(--p))}
+.sheet .t3 i{font-style:normal;font-size:calc(17*var(--p));vertical-align:calc(3*var(--p))}
+.sheet .t3 b{font-size:calc(var(--ns,58)*var(--p))}
+.sheet.ac .t1,.sheet.ac .t2,.sheet.ac table{display:none}
+.sheet.ac .frame{top:calc(168*var(--p));height:calc(421*var(--p));border-radius:calc(70*var(--p))}
+.sheet.ac .sofa{left:calc(56.55*var(--p));top:calc(193*var(--p));width:calc(479.4*var(--p));height:calc(371*var(--p))}
+.sheet.ac .price{top:calc((809 - .842*var(--ps,80))*var(--p));line-height:1;font-family:Calibri,Carlito,"PT Sans",Arial,sans-serif;font-weight:400}
+.sheet .t3 b,.sheet.ac .price b{font-weight:700}
+.seg label{padding:0 4px}
+.sheet.ac .price b{font-size:calc(var(--ps,80)*var(--p))}
+.sheet.ac .price span.cur{color:#000;font-size:calc(28*var(--p))}
+#ph{max-width:100%;border-radius:8px;margin-top:10px;display:none;border:1px solid var(--line);background:#fff}
+</style>
+</head>
+<body>
+<header><h1>Отдел ценников</h1><p>Ценники A4 в Word: диваны, кресла, столы и стулья</p><button id="inst" type="button" hidden>Установить как приложение</button></header>
+<main>
+<section>
+<form id="f" class="card" autocomplete="off">
+<h2>Новый ценник</h2>
+<div class="seg" role="radiogroup" aria-label="Что печатаем">
+<label><input type="radio" name="kind" value="sofa" checked> Диван</label>
+<label><input type="radio" name="kind" value="arm"> Кресло</label>
+<label><input type="radio" name="kind" value="table"> Стол</label>
+<label><input type="radio" name="kind" value="chair"> Стул</label>
+</div>
+<div class="arm-only">
+<label for="arm">Название кресла</label>
+<input id="arm" list="arms" placeholder="Чарли">
+<datalist id="arms"></datalist>
+<p class="hint">Ценник на кресло упрощённый: фото, «Кресло Название» и цена. Фото загрузите ниже.</p>
+</div>
+<div class="tc-only">
+<label for="tcq">Строка из 1С</label>
+<input id="tcq" list="tcl" placeholder="Стол МИЛАНА-180, раздвижной 180(45+45)x98, МЛЕЧНЫЙ ПУТЬ ПРЕМИУМ КЕР/ЧЕРНЫЙ">
+<datalist id="tcl"></datalist>
+<p class="hint" id="tclink">Вставьте строку из отчёта 1С как есть. Фото нужной расцветки, размеры и материалы подставятся с mamadomahome.ru.</p>
+<label for="tced">Расцветка на фото</label>
+<select id="tced"><option value="">Сначала вставьте строку из 1С</option></select>
+</div>
+<div class="sofa-only">
+<label for="cat">Модель</label>
+<input id="cat" list="cats" placeholder="Аватар, Марвел, Мальта…">
+<datalist id="cats"></datalist>
+<p class="hint" id="catlink"></p>
+<label for="fabcol">Ткань и цвет</label>
+<input id="fabcol" list="fabs" placeholder="Риалто цв.02 вайт">
+<datalist id="fabs"></datalist>
+<p class="hint" id="fablink"><a href="https://progres.gomel.by/fabric-catalog/" target="_blank" rel="noopener">Каталог тканей</a></p>
+<div id="lowbox" hidden>
+<label for="lcol"><span id="lowlbl">Низ: второй цвет</span> <span id="lowsub" style="font-weight:400;color:#666">(обивка низа и боковин)</span></label>
+<input id="lcol" list="fabs" placeholder="Пусто — низ той же тканью">
+<p class="hint" id="llink"></p>
+</div>
+<label for="pcol">Подушки: ткань и цвет <span style="font-weight:400;color:#666">(если другие)</span></label>
+<input id="pcol" list="fabs" placeholder="Пусто — подушки той же тканью">
+<p class="hint" id="plink"></p>
+</div>
+<label for="price">Цена, сум</label>
+<input id="price" inputmode="numeric" placeholder="29 950 000">
+<details id="more" class="sofa-only" style="margin-top:16px"><summary style="cursor:pointer;min-height:32px">Остальное заполняется само. Проверить или поправить</summary>
+<div class="row">
+<div><label for="model">Название на ценнике</label><input id="model"></div>
+<div><label for="gmf">ГМФ</label><input id="gmf" inputmode="numeric"></div>
+<div><label for="fabric">Ткань</label><input id="fabric"></div>
+<div><label for="color">Цвет</label><input id="color"></div>
+</div>
+<label for="code">Код товара (красное число после ГМФ)</label>
+<input id="code" inputmode="numeric">
+<div class="row">
+<div><label for="dims">Габаритные размеры</label><input id="dims"></div>
+<div><label for="sleep">Спальное место</label><input id="sleep"></div>
+<div><label for="mech">Механизм трансформации</label><input id="mech"></div>
+<div><label for="country">Страна производитель</label><input id="country" value="Беларусь"></div>
+<div><label for="soft">Мягкий элемент</label><input id="soft"></div>
+<div><label for="war">Гарантия</label><input id="war" value="18 месяцев"></div>
+</div>
+<div class="btns"><button type="button" id="save">Запомнить характеристики модели</button></div>
+<p class="hint" id="savemsg"></p>
+</details>
+<details id="tmore" class="tc-only" style="margin-top:16px"><summary style="cursor:pointer;min-height:32px">Остальное заполняется само. Проверить или поправить</summary>
+<div class="row">
+<div><label for="t_name">Название на ценнике</label><input id="t_name"></div>
+<div class="table-only"><label for="t_suf">После названия</label><input id="t_suf" placeholder="раздвижной"></div>
+</div>
+<div class="table-only">
+<label for="t_color">Цвет на ценнике</label><input id="t_color">
+<div class="row">
+<div><label for="t_size">Размер стола</label><input id="t_size"></div>
+<div><label for="t_open">В разложенном виде</label><input id="t_open" placeholder="пусто, если не раздвигается"></div>
+<div><label for="t_mat">Материалы столешницы</label><input id="t_mat"></div>
+<div><label for="t_mech">Механизм трансформации</label><input id="t_mech"></div>
+<div><label for="t_country">Страна производитель</label><input id="t_country" value="Россия"></div>
+<div><label for="t_war">Гарантия</label><input id="t_war" value="18 месяцев"></div>
+</div></div>
+</details>
+<p class="hint sofa-only" id="savemsg2">Сохранённые характеристики подставятся сами, когда снова выберете эту модель.</p>
+</form>
+
+<div class="card">
+<h2 id="phtitle">Фото дивана</h2>
+<label for="file">Фото из каталога или живое фото</label>
+<input id="file" type="file" accept="image/*">
+<p class="hint">На сайте каталога: правый клик по фото → «Сохранить картинку», затем выберите её здесь.</p>
+<label class="chk"><input type="checkbox" id="bg" checked> Сделать фон белым</label>
+<label for="tol">Чувствительность фона</label><input id="tol" type="range" min="5" max="90" value="38">
+<label class="chk"><input type="checkbox" id="rc"> Перекрасить в цвет ткани</label>
+<div style="display:flex;gap:10px;align-items:end;margin-top:6px">
+<input id="tc" type="color" value="#b9b2a6" aria-label="Цвет ткани">
+<div style="flex:1"><label for="sw" style="margin-top:0">или образец ткани (фото)</label><input id="sw" type="file" accept="image/*"></div>
+</div>
+<label for="str">Сила перекраски</label><input id="str" type="range" min="0" max="100" value="100">
+<p class="hint">Когда ткань и цвет найдены в каталоге, на диван переносятся цвет и фактура с образца ткани на сайте. Фон, тени и ножки не трогаются.</p>
+<img id="ph" alt="Обработанное фото">
+</div>
+
+<div class="card">
+<button class="main" id="go" type="button">Скачать ценник Word (.docx)</button>
+<button class="shot" id="shot" type="button">Скопировать скриншот ценника</button>
+<div id="msg" role="status"></div>
+</div>
+</section>
+
+<section class="pv" aria-label="Превью ценника">
+<div class="pvw"><div class="sheet">
+<img class="logo" src="image1.png" alt="Логотипы брендов">
+<div class="frame"></div>
+<div class="sofa"><img id="pimg" alt="" hidden><span id="pnone">Фото дивана</span></div>
+<div class="t3 ac-only" id="t3"><i>➤</i>&nbsp; <span id="p_akind">Кресло</span>&nbsp; <b id="p_arm">Чарли</b></div>
+<div class="tt tb-only"><span id="p_tkind">Стол</span> <b id="p_tname">НАЗВАНИЕ</b><span id="p_tsuf">, раздвижной</span><br><span id="p_tcolor"></span></div>
+<div class="tbl tb-only">
+<div class="big">Размер стола:&nbsp; <span id="p_tsize"></span></div>
+<div class="big" id="r_topen">В разложенном виде: <span id="p_topen"></span></div>
+<div>Материалы столешницы: <span id="p_tmat"></span></div>
+<div id="r_tmech">Механизм трансформации: <span id="p_tmech"></span></div>
+<div>Страна производитель: <span id="p_tcountry"></span></div>
+<div><em id="p_twarl" style="font-style:normal">Гарантия на механизм:</em> <span id="p_twar"></span></div>
+</div>
+<div class="tp tb-only">Цена:&nbsp; <b id="p_tprice"></b> сум</div>
+<div class="t1">Диван "<b id="p_model">АВАТАР</b>" &nbsp;<small>(<span id="p_fab">РИАЛТО</span> цв.<span id="p_col">02 ВАЙТ</span>)</small></div>
+<div class="t2">ГМФ <span id="p_gmf">667</span> <em id="p_code">2610780429</em></div>
+<table>
+<tr><td>Габаритные размеры</td><td class="v25" id="p_dims"></td></tr>
+<tr><td>Спальное место</td><td class="v25" id="p_sleep"></td></tr>
+<tr><td>Механизм трансформации</td><td class="v22" id="p_mech"></td></tr>
+<tr><td>Страна производитель</td><td class="v22" id="p_country"></td></tr>
+<tr><td>&nbsp;Мягкий элемент сиденья и спального места</td><td class="v18"><span id="p_soft"></span><div class="war">ГАРАНТИЯ: <span id="p_war"></span></div></td></tr>
+</table>
+<div class="price" id="pline"><span class="sofa-only">Цена :</span><span class="ac-only">ЦЕНА:</span> <b id="p_price"></b> <span class="cur">сум</span></div>
+</div></div>
+</section>
+</main>
+<canvas id="cv"></canvas>
+<script src="jszip.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const F=['arm','tcq','t_name','t_suf','t_color','t_size','t_open','t_mat','t_mech','t_country','t_war','cat','fabcol','lcol','pcol','model','gmf','code','fabric','color','price','dims','sleep','mech','country','soft','war'];
+const SPEC=['dims','sleep','mech','country','soft','war'];
+const BUILTIN={"аватар":{dims:"3340*1810*925",sleep:"2900*1380",mech:"Дельфин",country:"Беларусь",soft:"ППУ/ БОННЕЛЬ",war:"18 месяцев",gmf:"667"}};
+let models=[],saved={},db=null,dl=null,photo=null,outPng=null,swatch=null;
+
+const up=s=>(s||'').trim().toUpperCase();
+const splitPrice=p=>{const i=p.lastIndexOf('.');return i<0?{PRICE_A:'',PRICE_DOT:'',PRICE_B:p}:{PRICE_A:p.slice(0,i),PRICE_DOT:'.',PRICE_B:p.slice(i+1)}};
+const fmtPrice=s=>{const d=(s||'').replace(/\D/g,'');return d?d.replace(/\B(?=(\d{3})+(?!\d))/g,'.'):''};
+const key=n=>(n||'').toLowerCase().replace(/\(.*?\)/g,'').replace(/[^a-zа-яё0-9]+/gi,' ').trim();
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const v=id=>$(id).value.trim();
+
+const kind=()=>document.body.dataset.kind||'sofa';
+const KINDS=['sofa','arm','table','chair'],PHT={sofa:'Фото дивана',arm:'Фото кресла',table:'Фото стола',chair:'Фото стула'};
+const armName=()=>{const s=v('arm').replace(/^кресло\s+/i,'').replace(/\s+/g,' ');return s?s[0].toUpperCase()+s.slice(1):''};
+/* font sizes for the armchair tag (pt): name up to 58, price up to 80, shrink when the text is long */
+function armSizes(name,price){
+  const w=[...(name||'Название')].reduce((a,c)=>a+(/[A-ZА-ЯЁ]/.test(c)?.6:c===' '?.226:.548),0);
+  const ns=Math.max(24,Math.min(58,Math.floor(406/(w+.226)*2)/2));
+  const pd=(price||'0').replace(/\D/g,'').length,pdots=(price.match(/\./g)||[]).length;
+  const ps=Math.max(36,Math.min(80,Math.floor(376/(pd*.507+pdots*.267+.226)*2)/2));
+  return{ns,ps}}
+function setKind(k,init){
+  if(!KINDS.includes(k))k='sofa';
+  document.body.dataset.kind=k;const sh=document.querySelector('.sheet');
+  sh.classList.toggle('ac',k==='arm'||k==='chair');sh.classList.toggle('tb',k==='table');
+  for(const r of document.querySelectorAll('input[name=kind]'))r.checked=r.value===k;
+  try{localStorage.setItem('tag_kind',k)}catch(e){}
+  $('phtitle').textContent=PHT[k];
+  $('tcq').placeholder=k==='chair'?'Стул ТРАМП-360, Г26 мокко - Р мокко/КАПУЧИНО':'Стол МИЛАНА-180, раздвижной 180(45+45)x98, МЛЕЧНЫЙ ПУТЬ ПРЕМИУМ КЕР/ЧЕРНЫЙ';
+  if(init){if($('pimg').hidden)$('pnone').textContent=PHT[k];return}
+  /* the other kind's photo does not belong here */
+  window._pid=(window._pid||0)+1;photo=null;outPng=null;maskImg=null;pilImg=null;curIdx=-1;lastCat='';$('file').value='';
+  if(k!=='sofa'){$('rc').checked=false;curTex=null;pilTex=null;lowTex=null;lowText='';$('sw').value=''}
+  $('pimg').hidden=true;$('pimg').removeAttribute('src');$('ph').style.display='none';
+  const pn=$('pnone');pn.hidden=false;pn.textContent=PHT[k];
+  render();
+  if(k==='sofa'&&models.length){if(v('cat'))pickModel(true);if(v('fabcol'))applyFabric()}
+  if(k==='table'||k==='chair'){
+    /* a 1C line for the other kind (стол vs стул) does not belong here */
+    const pk=parse1C(v('tcq')).kind;
+    if(pk&&(pk==='стол')!==(k==='table')){for(const f of ['tcq','t_name','t_suf','t_color','t_size','t_open','t_mat','t_mech'])$(f).value='';tcCur=null}
+    loadTC().then(()=>{fillTcList();applyTC(true)})}
+}
+for(const r of document.querySelectorAll('input[name=kind]'))r.addEventListener('change',()=>{if(r.checked)setKind(r.value)});
+function render(){
+  $('p_model').textContent=up(v('model'))||'МОДЕЛЬ';
+  $('p_fab').textContent=up(v('fabric'));$('p_col').textContent=up(colorText());
+  $('p_gmf').textContent=v('gmf');$('p_code').textContent=v('code');
+  for(const k of ['dims','sleep','mech','country','soft'])$('p_'+k).textContent=v(k);
+  $('p_war').textContent=v('war');$('p_price').textContent=fmtPrice(v('price'));
+  const ch=kind()==='chair',an=ch?up(v('t_name')):armName();$('p_arm').textContent=an||'НАЗВАНИЕ';$('p_akind').textContent=ch?tcKindLabel():'Кресло';
+  $('p_tkind').textContent='Стол';$('p_tname').textContent=up(v('t_name'))||'НАЗВАНИЕ';$('p_tsuf').textContent=v('t_suf')?', '+v('t_suf'):'';
+  $('p_tcolor').textContent=up(v('t_color'));$('p_tsize').textContent=v('t_size');$('p_topen').textContent=v('t_open');$('r_topen').hidden=!v('t_open');
+  $('p_tmat').textContent=v('t_mat');$('p_tmech').textContent=v('t_mech');$('r_tmech').hidden=!v('t_mech');$('p_tcountry').textContent=v('t_country');
+  $('p_twarl').textContent=(v('t_mech')?'Гарантия на механизм':'Гарантия')+':';$('p_twar').textContent=v('t_war');$('p_tprice').textContent=fmtPrice(v('price'));
+  const ts=tableSizes(),shs=document.querySelector('.sheet').style;for(const k in ts)shs.setProperty('--'+k,ts[k]);
+  const sz=armSizes(an,fmtPrice(v('price')));$('t3').style.setProperty('--ns',sz.ns);$('pline').style.setProperty('--ps',sz.ps);
+  try{localStorage.setItem('tag_draft',JSON.stringify(Object.fromEntries(F.map(k=>[k,$(k).value]))))}catch(e){}
+}
+function fillSpecs(name){
+  const s=saved[key(name)]||BUILTIN[key(name)];
+  if(!s)return false;
+  for(const k of SPEC)if(s[k])$(k).value=s[k];
+  if(s.gmf&&!v('gmf'))$('gmf').value=s.gmf;
+  return true;
+}
+let fabrics=[];
+const fabByName=n=>fabrics.find(x=>x[0].toLowerCase()===String(n).trim().toLowerCase());
+function parseFab(s){
+  let fab=s,col='';const names=fabrics.map(x=>x[0]).sort((a,b)=>b.length-a.length);
+  const i=s.search(/цв\.?/i);
+  if(i>=0){fab=s.slice(0,i);col=s.slice(i).replace(/^цв\.?\s*/i,'')}
+  else{const f=names.find(n=>s.toLowerCase().startsWith(n.toLowerCase()));
+    if(f){fab=s.slice(0,f.length);col=s.slice(f.length)}else{const m=s.match(/^(\S+)\s*(.*)$/);if(m){fab=m[1];col=m[2]}}}
+  fab=fab.trim();col=col.trim();const f=fabByName(fab);let c=null;
+  if(f){const num=(col.match(/\d+/)||[])[0],cl=col.toLowerCase(),short=x=>x[0].toLowerCase().replace(f[0].toLowerCase(),'').trim();
+    const lastNum=x=>(x[0].match(/\d+/g)||[]).pop();
+    c=num?f[3].find(x=>lastNum(x)!==undefined&&+lastNum(x)===+num):null;
+    if(!c&&cl&&!num)c=f[3].find(x=>short(x)===cl)||f[3].find(x=>short(x).includes(cl))||null}
+  return{fab,col,f,c}}
+const texOf=r=>r&&r.f&&r.c?{fi:fabrics.indexOf(r.f),ci:r.f[3].indexOf(r.c),pattern:PATTERN.has(r.f[0]),hex:r.c[1]}:null;
+function showFab(l,r,okText){
+  l.textContent='';const a=document.createElement('a');a.target='_blank';a.rel='noopener';
+  if(!r.f){a.href='https://progres.gomel.by/fabric-catalog/';a.textContent='Каталог тканей';l.append(a);if(r.fab)l.append(document.createTextNode(' · ткань «'+r.fab+'» не найдена в каталоге'));return}
+  a.href=r.f[2];a.textContent='Ткань «'+r.f[0]+'» ('+r.f[1]+')';l.append(a);
+  if(r.c){const sw=document.createElement('span');sw.style.cssText='display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin:0 4px 0 8px;border:1px solid #0003;background:'+r.c[1];
+    l.append(sw,document.createTextNode('цвет «'+r.c[0]+'» найден, '+okText))}
+  else l.append(document.createTextNode(r.col?' · цвета «'+r.col+'» нет у этой ткани, есть: '+r.f[3].map(x=>x[0].replace(r.f[0],'').trim()).join(', '):' · допишите цвет, например «'+r.f[3][0][0]+'»'))}
+let pilTex=null,pilText='',curIdx=-1;
+/* second-colour zone of a model: the lower part (base and side panels) or the stripe on the cushions (Фиджи).
+   fab = the zone takes the main fabric when no second colour is given; keep = it stays as on the photo (eco-leather, contrast stripe) */
+const LOWER={27:'fab',28:'fab',53:'fab',54:'fab',49:'fab',46:'keep',52:'keep',20:'keep'};
+const ZONE_TXT={20:['Полоска на подушках: второй цвет','(полоска на спинке и декоративных подушках)','Пусто — полоска как на фото','полоска','полоска на подушках перекрашена вторым цветом']};
+const ZONE_DEF=['Низ: второй цвет','(обивка низа и боковин)','','низ','низ и боковины перекрашены вторым цветом'];
+let lowTex=null,lowText='',lowImg=null;
+const PILLOW_IDX=new Set([0, 2, 6, 7, 8, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 24, 26, 30, 33, 36, 39, 40, 42, 43, 45, 46, 47, 50, 52, 57]);
+/* thin piping (Фиджи): with no second colour it keeps its own colour from the photo; shaded flat, so the fabric around it does not bleed into it */
+const ZONE_OPT={20:{own:'#5c5955',flat:1}};
+const zoneTxt=()=>ZONE_TXT[curIdx]||ZONE_DEF;
+const colorText=()=>v('color')+(lowText?', '+zoneTxt()[3]+' '+lowText:'')+(pilText?', подушки '+pilText:'');
+function applyLower(quiet){
+  const s=v('lcol'),l=$('llink'),has=curIdx>=0&&LOWER[curIdx];l.textContent='';
+  const zt=zoneTxt();$('lowbox').hidden=!has;
+  if(has){$('lowlbl').textContent=zt[0];$('lowsub').textContent=zt[1];$('lcol').placeholder=zt[2]||(has==='keep'?'Пусто — низ как на фото (экокожа)':'Пусто — низ той же тканью')}
+  if(!s||!has){lowTex=null;lowText='';if(!quiet){render();process()}return}
+  const r=parseFab(s);lowTex=texOf(r);lowText=r.f?(r.fab+(r.col?' цв.'+r.col:'')):s;
+  showFab(l,r,zt[4]);
+  if(lowTex)$('rc').checked=true;
+  if(!quiet){render();process()}
+}
+$('lcol').addEventListener('change',()=>applyLower());
+$('lcol').addEventListener('input',()=>{clearTimeout(window._lt);window._lt=setTimeout(()=>applyLower(),500)});
+function applyFabric(){
+  const r=parseFab(v('fabcol'));$('fabric').value=r.fab;$('color').value=r.col;
+  showFab($('fablink'),r,'на диван перенесены цвет и фактура ткани');
+  if(r.c){$('tc').value=r.c[1];$('rc').checked=true;curTex=texOf(r)}else{$('rc').checked=false;curTex=null}
+  render();process();
+}
+function applyPillow(){
+  const s=v('pcol'),l=$('plink');l.textContent='';
+  if(!s){pilTex=null;pilText='';if(curIdx>=0&&!PILLOW_IDX.has(curIdx))l.textContent='На фото этой модели нет отдельных подушек.';render();process();return}
+  const r=parseFab(s);pilTex=texOf(r);pilText=r.f?(r.fab+(r.col?' цв.'+r.col:'')):s;
+  showFab(l,r,'подушки перекрашены отдельно');
+  if(curIdx>=0&&!PILLOW_IDX.has(curIdx))l.append(document.createTextNode(' На фото этой модели нет отдельных подушек, ткань подушек будет только в тексте ценника.'));
+  if(pilTex)$('rc').checked=true;
+  render();process();
+}
+$('pcol').addEventListener('change',applyPillow);
+$('pcol').addEventListener('input',()=>{clearTimeout(window._pt2);window._pt2=setTimeout(applyPillow,500)});
+$('fabcol').addEventListener('change',applyFabric);
+$('fabcol').addEventListener('input',()=>{clearTimeout(window._ft);window._ft=setTimeout(applyFabric,500)});
+const findModel=s=>{s=(s||'').trim();const k=key(s);if(!k)return null;return models.find(x=>x[0]===s)||models.find(x=>key(x[1])===k)||models.find(x=>key(x[0])===k)||models.find(x=>key(x[1]).startsWith(k))||models.find(x=>key(x[0]).includes(k))};
+let lastCat='';
+function pickModel(restore){
+  const m=findModel(v('cat'));const link=$('catlink');link.textContent='';
+  if(!m){$('model').value=v('cat');fillSpecs(v('cat'));link.textContent='Модель не найдена в каталоге: проверьте название или заполните данные вручную.';render();return}
+  const idx=models.indexOf(m);
+  const put=(k,val)=>{if(!restore||!v(k))$(k).value=val};
+  put('model',m[1]);put('gmf',m[2]);put('dims',m[4]);put('sleep',m[5]);put('mech',m[6]);put('soft',m[7]);put('country','Беларусь');$('war').value='18 месяцев';
+  if(!restore)fillSpecs(m[0]);
+  const a=document.createElement('a');a.href='https://progres.gomel.by/furniture-catalog/'+m[3];a.target='_blank';a.rel='noopener';a.textContent=m[0];
+  link.append(a);
+  const miss=[['dims','габариты'],['sleep','спальное место'],['mech','механизм'],['soft','мягкий элемент']].filter(([k])=>!v(k)).map(x=>x[1]);
+  link.append(document.createTextNode(miss.length?' · на сайте нет: '+miss.join(', ')+'. Впишите в «Проверить или поправить»':' · фото и характеристики подставлены'));
+  render();
+  curIdx=idx;lastCat=m[0];loadPhoto(idx);
+}
+function loadPhoto(idx){
+  if($('pimg').hidden){$('pnone').hidden=false;$('pnone').textContent='Загружаю фото…'}
+  Promise.all([imgFrom('photos/'+idx+'.jpg'),imgFrom('masks/'+idx+'.png').catch(()=>null),PILLOW_IDX.has(idx)?imgFrom('pillows/'+idx+'.png').catch(()=>null):null,LOWER[idx]?imgFrom('lower/'+idx+'.png').catch(()=>null):null])
+    .then(([i,mk,pk,lk])=>{if(curIdx!==idx)return;photo=i;maskImg=mk;pilImg=pk;lowImg=lk;$('bg').checked=false;applyLower(true);applyPillow()})
+    .catch(e=>photoErr('Фото модели не загрузилось ('+(e&&e.message||e)+'). Обновите страницу или загрузите фото вручную.'));
+}
+function photoErr(t){console.error(t);$('pimg').hidden=true;const pn=$('pnone');pn.hidden=false;pn.textContent=t}
+$('cat').addEventListener('change',()=>{if(v('cat')===lastCat&&!$('pimg').hidden)return;pickModel(false)});
+$('cat').addEventListener('input',()=>{const s=v('cat');if(s!==lastCat&&models.some(x=>x[0]===s))pickModel(false)});
+$('model').addEventListener('change',()=>{fillSpecs(v('model'));render()});
+$('f').addEventListener('input',render);
+$('price').addEventListener('blur',()=>{const p=fmtPrice(v('price'));if(p)$('price').value=p.replace(/\./g,' ');render()});
+
+$('save').addEventListener('click',async()=>{
+  const k=key(findModel(v('cat'))?findModel(v('cat'))[0]:v('model'));if(!k){$('savemsg').textContent='Сначала введите название модели.';return}
+  const rec=Object.fromEntries(SPEC.map(x=>[x,v(x)]));rec.gmf=v('gmf');rec.name=v('model');
+  saved[k]=rec;
+  try{localStorage.setItem('tag_specs',JSON.stringify(saved))}catch(e){}
+  if(db){try{await db.doc('models/'+encodeURIComponent(k).replace(/%/g,'_')).set(rec);$('savemsg').textContent='Сохранено для всех устройств: '+rec.name;return}catch(e){}}
+  $('savemsg').textContent='Сохранено в этом браузере: '+rec.name;
+});
+
+/* ---------- photo ---------- */
+function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u})}
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;photo=await loadImg(f);maskImg=null;pilImg=null;lowImg=null;lowTex=null;lowText='';$('lowbox').hidden=true;curIdx=-1;$('bg').checked=true;process()});
+$('sw').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;const i=await loadImg(f);
+  const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.drawImage(i,0,0,64,64);
+  const d=x.getImageData(8,8,48,48).data;let r=0,g=0,b=0,n=0;for(let p=0;p<d.length;p+=4){r+=d[p];g+=d[p+1];b+=d[p+2];n++}
+  const h=n=>Math.round(n).toString(16).padStart(2,'0');$('tc').value='#'+h(r/n)+h(g/n)+h(b/n);
+  const t=document.createElement('canvas');t.width=t.height=156;const s=Math.min(i.width,i.height)*.5;t.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,156,156);
+  curTex={canvas:t,pattern:false};$('rc').checked=true;process();
+});
+$('tc').addEventListener('input',()=>{curTex=null});
+for(const id of ['bg','tol','rc','tc','str'])$(id).addEventListener('input',()=>{clearTimeout(window._pt);window._pt=setTimeout(process,120)});
+
+/* ---------- realistic recolour: light and shadow come from the photo, the colour from the calibrated palette ---------- */
+let maskImg=null,pilImg=null,curTex=null;const texCache={};
+const PATTERN=new Set(['Прайм','Жаклин','Моррис','Лофт']);
+/* unevenness of the fabric ("неровность окраса"), measured on the showroom photo of Гамма 11: kind, strength (log units), scale */
+const TEXCAT={'Шенил':['crushed',.06,1],'Микровелюр':['soft',.05,1.4],'Велюр':['soft',.055,1.4],'Замша искусственная':['soft',.045,1.6],'Рогожка':['crushed',.04,.8],'Жаккард':['crushed',.03,1],'Новинки':['crushed',.05,1]};
+const TEXOVR={'Гамма':['crushed',.11,1],'Лум':['crushed',.08,1]};
+for(const n of ['Хилтон','Кэмел','Ламбре','Альпина','Бельгия','Несси','Ривер'])TEXOVR[n]=['soft',.07,1.4];
+const texCfg=t=>{const f=t&&t.fi>=0?fabrics[t.fi]:null;return(f&&(TEXOVR[f[0]]||TEXCAT[f[1]]))||['crushed',.05,1]};
+const S2L=new Float32Array(256);for(let i=0;i<256;i++){const c=i/255;S2L[i]=c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4)}
+const L2S=new Uint8ClampedArray(16385);for(let i=0;i<=16384;i++){const l=i/16384;L2S[i]=Math.round(255*(l<=.0031308?l*12.92:1.055*Math.pow(l,1/2.4)-.055))}
+const hexLin=h=>[1,3,5].map(i=>S2L[parseInt(h.slice(i,i+2),16)||0]);
+const lumL=c=>.2126*c[0]+.7152*c[1]+.0722*c[2];
+const sstep=(e0,e1,x)=>{let t=(x-e0)/(e1-e0);t=t<0?0:t>1?1:t;return t*t*(3-2*t)};
+function pctl(a,w,p){let n=0;for(let i=0;i<a.length;i++)if(w[i]>.5)n++;if(!n)return 0;
+  const b=new Float32Array(n);n=0;for(let i=0;i<a.length;i++)if(w[i]>.5)b[n++]=a[i];b.sort();return b[Math.min(n-1,Math.floor(p*n))]}
+function medianW(src,w,W,H,r){ /* median over the fabric only, sliding histogram, 1/256 log steps */
+  const NB=4096,N=W*H,q=new Uint16Array(N),out=new Float32Array(N),hist=new Int32Array(NB);
+  for(let i=0;i<N;i++){const v=Math.round((src[i]+8)*256);q[i]=v<0?0:v>NB-1?NB-1:v}
+  for(let y=0;y<H;y++){
+    hist.fill(0);let n=0,mb=0,lt=0;const y0=y-r<0?0:y-r,y1=y+r>=H?H-1:y+r;
+    const col=(x,s)=>{for(let yy=y0;yy<=y1;yy++){const i=yy*W+x;if(w[i]>.5){const b=q[i];hist[b]+=s;n+=s;if(b<mb)lt+=s}}};
+    for(let x=0;x<=r&&x<W;x++)col(x,1);
+    for(let x=0;x<W;x++){
+      if(x>0){if(x+r<W)col(x+r,1);if(x-r-1>=0)col(x-r-1,-1)}
+      if(n<=0){out[y*W+x]=src[y*W+x];continue}
+      const t=(n-1)>>1;
+      while(lt+hist[mb]<=t){lt+=hist[mb];mb++}
+      while(lt>t){mb--;lt-=hist[mb]}
+      out[y*W+x]=mb/256-8}}
+  return out}
+function gaussW(a,w,W,H,s){ /* gaussian blur over the fabric only */
+  const r=Math.ceil(3*s),k=[];for(let i=-r;i<=r;i++)k.push(Math.exp(-i*i/(2*s*s)));
+  const N=W*H,num=new Float32Array(N),den=new Float32Array(N),tn=new Float32Array(N),td=new Float32Array(N),out=new Float32Array(N);
+  for(let i=0;i<N;i++){const m=w[i]>.5?1:0;num[i]=a[i]*m;den[i]=m}
+  for(let y=0;y<H;y++){const o=y*W;for(let x=0;x<W;x++){let sn=0,sd=0;for(let j=-r;j<=r;j++){let xx=x+j;xx=xx<0?0:xx>=W?W-1:xx;sn+=num[o+xx]*k[j+r];sd+=den[o+xx]*k[j+r]}tn[o+x]=sn;td[o+x]=sd}}
+  for(let x=0;x<W;x++)for(let y=0;y<H;y++){let sn=0,sd=0;for(let j=-r;j<=r;j++){let yy=y+j;yy=yy<0?0:yy>=H?H-1:yy;sn+=tn[yy*W+x]*k[j+r];sd+=td[yy*W+x]*k[j+r]}out[y*W+x]=sd>1e-3?sn/sd:a[y*W+x]}
+  return out}
+function analyse(px,w,W,H){ /* splits the photo's fabric into shading (folds, seams, light) and the old fabric's own texture */
+  const N=W*H,l=new Float32Array(N),t=new Float32Array(N);
+  for(let i=0;i<N;i++){const p=i*4;l[i]=Math.log(.2126*S2L[px[p]]+.7152*S2L[px[p+1]]+.0722*S2L[px[p+2]]+1e-3)}
+  const ref=pctl(l,w,.6);for(let i=0;i<N;i++)l[i]-=ref;
+  const m5=medianW(l,w,W,H,2);for(let i=0;i<N;i++)t[i]=Math.abs(l[i]-m5[i]);
+  const mad=pctl(t,w,.5),r=mad<.03?3:mad<.07?5:7;
+  const M=gaussW(medianW(l,w,W,H,r),w,W,H,1),D=new Float32Array(N);
+  for(let i=0;i<N;i++){D[i]=l[i]-M[i];t[i]=Math.abs(D[i])}
+  const sig=1.4826*pctl(t,w,.5)+1e-4;
+  const ML=gaussW(medianW(l,w,W,H,15),w,W,H,2),B=new Float32Array(N);
+  for(let i=0;i<N;i++){B[i]=M[i]-ML[i];t[i]=Math.abs(B[i])}
+  const sb=1.4826*pctl(t,w,.5)+1e-4;
+  return{W,H,ref,l0:l,M,D,ML,B,sig,sb}}
+function shadeLayer(a,wa,YA,sup,flat){ /* log exposure of the new fabric; dark fabrics keep more contrast, light ones less */
+  const dl=pctl(a.l0,wa,.6),Yref=Math.exp(a.ref+dl),g=Math.min(3,Math.max(.45,Math.pow(Yref/YA,.437)));
+  const beta=Math.min(1,.045/a.sb),tau=.25,N=a.W*a.H,s=new Float32Array(N),s1=2.5*a.sig,s2=5*a.sig,b1=2.5*a.sb,b2=5*a.sb;
+  for(let i=0;i<N;i++){const d=a.D[i],k=sstep(s1,s2,Math.abs(d)),b=a.B[i],bk=sstep(b1,b2,Math.abs(b));
+    const z=flat?0:sup?1-sstep(0,.35,sup[i]):1;
+    s[i]=g*(a.ML[i]+b*(bk+(1-bk)*beta)-dl+d*k*z)+tau*d*(1-k)*z}
+  return s}
+const texF={};
+function getTexF(kind){return texF[kind]||(texF[kind]=imgFrom('tex/'+kind+'.png').then(im=>{const c=document.createElement('canvas');c.width=c.height=512;
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,512,512);const d=x.getImageData(0,0,512,512).data,t=new Float32Array(512*512);
+  for(let i=0;i<t.length;i++)t[i]=(d[i*4]-128)/40;return t}).catch(()=>{delete texF[kind];return null}))}
+const bi=(i,n,wrap)=>wrap?((i%n)+n)%n:(i<0?0:i>=n?n-1:i);
+function boxBlur(src,w,h,r,wrap){
+  const a=Float32Array.from(src),b=new Float32Array(w*h),D=2*r+1;
+  for(let pass=0;pass<3;pass++){
+    for(let y=0;y<h;y++){const o=y*w;let s=0;for(let i=-r;i<=r;i++)s+=a[o+bi(i,w,wrap)];
+      for(let x=0;x<w;x++){b[o+x]=s/D;s+=a[o+bi(x+r+1,w,wrap)]-a[o+bi(x-r,w,wrap)]}}
+    for(let x=0;x<w;x++){let s=0;for(let i=-r;i<=r;i++)s+=b[bi(i,h,wrap)*w+x];
+      for(let y=0;y<h;y++){a[y*w+x]=s/D;s+=b[bi(y+r+1,h,wrap)*w+x]-b[bi(y-r,h,wrap)*w+x]}}
+  }
+  return a}
+/* ---------- files: from the site, or from data/*.js when opened as a local file (offline copy) ---------- */
+const OFF=location.protocol==='file:';window.__D=window.__D||{};const _ld={};
+function loadData(p){if(p in __D)return Promise.resolve(__D[p]);
+  return _ld[p]||(_ld[p]=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='data/'+p.replace(/\//g,'_')+'.js';
+    sc.onload=()=>p in __D?res(__D[p]):rej(new Error('нет файла '+p));sc.onerror=()=>{delete _ld[p];rej(new Error('нет файла '+p))};document.head.append(sc)}))}
+const getJSON=p=>OFF?loadData(p):fetch(p).then(r=>{if(!r.ok)throw new Error('нет файла '+p);return r.json()});
+const getText=p=>OFF?loadData(p):fetch(p).then(r=>r.text());
+const getBlob=p=>OFF?loadData(p).then(u=>{const [h,b]=u.split(',');const bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:h.slice(5).split(';')[0]})}):fetch(p).then(r=>r.blob());
+function imgFrom(src){if(OFF&&!/^(data|blob):/.test(src))return loadData(src).then(imgFrom);return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('нет файла '+src));i.src=src})}
+async function getTile(fi,ci){
+  const k=fi+':'+ci;if(texCache[k])return texCache[k];
+  if(!texCache['s'+fi])texCache['s'+fi]=imgFrom('textures/'+fi+'.jpg');
+  const sp=await texCache['s'+fi];const c=document.createElement('canvas');c.width=c.height=156;
+  c.getContext('2d').drawImage(sp,ci*156,0,156,156,0,0,156,156);return texCache[k]=c}
+async function patternTile(fi,ci){ /* jacquard: the pattern itself, with the light of the sample photo removed, cut to its real repeat */
+  const key='p'+fi+':'+ci;if(texCache[key])return texCache[key];
+  const cv=await getTile(fi,ci),n=156,N=n*n,d=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,n,n).data;
+  const lin=[0,1,2].map(c=>{const a=new Float32Array(N);for(let i=0;i<N;i++)a[i]=S2L[d[i*4+c]];return a});
+  const Y=new Float32Array(N);let mY=0;for(let i=0;i<N;i++){Y[i]=.2126*lin[0][i]+.7152*lin[1][i]+.0722*lin[2][i];mY+=Y[i]}mY/=N;
+  const Bl=boxBlur(Y,n,n,25,false);for(let i=0;i<N;i++){const f=mY/Math.max(1e-4,Bl[i]);for(let c=0;c<3;c++)lin[c][i]*=f}
+  const L=new Float32Array(N);for(let i=0;i<N;i++)L[i]=Math.log(.2126*lin[0][i]+.7152*lin[1][i]+.0722*lin[2][i]+1e-3);
+  const LB=boxBlur(L,n,n,25,false);let mu=0,sd=0;for(let i=0;i<N;i++){L[i]-=LB[i];mu+=L[i]}mu/=N;for(let i=0;i<N;i++){L[i]-=mu;sd+=L[i]*L[i]}sd=Math.sqrt(sd/N)+1e-6;for(let i=0;i<N;i++)L[i]/=sd;
+  const per=ax=>{let prev=-9,prev2=-9;for(let dd=16;dd<Math.floor(n*.7);dd++){let s=0,c=0;
+      if(ax)for(let y=0;y<n;y++)for(let x=0;x+dd<n;x++){s+=L[y*n+x]*L[y*n+x+dd];c++}
+      else for(let y=0;y+dd<n;y++)for(let x=0;x<n;x++){s+=L[y*n+x]*L[(y+dd)*n+x];c++}
+      s/=c;if(prev>=prev2&&prev>=s&&prev>.75)return dd-1;prev2=prev;prev=s}
+    return 0};
+  const px=per(1),py=per(0);let w,h,src;
+  if(px&&py){const nx=Math.max(1,Math.floor(140/px)),ny=Math.max(1,Math.floor(140/py));w=nx*px;h=ny*py;const x0=(n-w)>>1,y0=(n-h)>>1;src=(x,y)=>(y0+y)*n+x0+x}
+  else{w=2*n;h=2*n;src=(x,y)=>(y<n?y:2*n-1-y)*n+(x<n?x:2*n-1-x)}
+  const R=new Float32Array(w*h),G=new Float32Array(w*h),Bc=new Float32Array(w*h),mean=[0,0,0];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=src(x,y),o=y*w+x;R[o]=lin[0][i];G[o]=lin[1][i];Bc[o]=lin[2][i];mean[0]+=R[o];mean[1]+=G[o];mean[2]+=Bc[o]}
+  for(let c=0;c<3;c++)mean[c]/=w*h;
+  return texCache[key]={w,h,R,G,B:Bc,mean}}
+const PAT_MM=.45,TEX_N=512;
+function process(){return processInner().catch(e=>photoErr('Ошибка обработки фото: '+(e&&e.message||e)))}
+let ana={photo:null,mask:null,bg:'',a:null},ana2={photo:null,img:null,a:null};
+async function processInner(){
+  if(!photo)return;const my=(window._pid=(window._pid||0)+1);
+  const W0=photo.naturalWidth,H0=photo.naturalHeight,sc=Math.min(2400/W0,1600/H0);
+  const W=Math.round(W0*sc),H=Math.round(H0*sc),N=W*H;
+  const cv=$('cv');cv.width=W;cv.height=H;const x=cv.getContext('2d',{willReadFrequently:true});
+  x.imageSmoothingQuality='high';
+  const m=new Float32Array(N).fill(1);
+  if(maskImg){x.fillStyle='#000';x.fillRect(0,0,W,H);x.drawImage(maskImg,0,0,W,H);const md=x.getImageData(0,0,W,H).data;for(let q=0;q<N;q++)m[q]=md[q*4]/255}
+  let pm=null;
+  if(pilImg){x.fillStyle='#000';x.fillRect(0,0,W,H);x.drawImage(pilImg,0,0,W,H);const pd=x.getImageData(0,0,W,H).data;pm=new Float32Array(N);for(let q=0;q<N;q++)pm[q]=pd[q*4]/255}
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(photo,0,0,W,H);
+  const im=x.getImageData(0,0,W,H),d=im.data;
+  if(!maskImg&&$('bg').checked){
+    const bgm=new Uint8Array(N),tol=+$('tol').value,st=[];let br=0,bgc=0,bb=0,n=0;
+    for(let i=0;i<W;i++)for(const j of[0,H-1]){const p=(j*W+i)*4;br+=d[p];bgc+=d[p+1];bb+=d[p+2];n++}
+    for(let j=0;j<H;j++)for(const i of[0,W-1]){const p=(j*W+i)*4;br+=d[p];bgc+=d[p+1];bb+=d[p+2];n++}
+    br/=n;bgc/=n;bb/=n;
+    const near=q=>{const p=q*4,a=d[p]-br,b=d[p+1]-bgc,c=d[p+2]-bb;return Math.sqrt(a*a+b*b+c*c)<tol*1.6};
+    for(let i=0;i<W;i++){st.push(i,(H-1)*W+i)}for(let j=0;j<H;j++){st.push(j*W,j*W+W-1)}
+    while(st.length){const q=st.pop();if(bgm[q]||!near(q))continue;bgm[q]=1;const i=q%W;
+      if(i>0)st.push(q-1);if(i<W-1)st.push(q+1);if(q>=W)st.push(q-W);if(q<N-W)st.push(q+W)}
+    for(let q=0;q<N;q++)if(bgm[q]){m[q]=0;d[q*4]=d[q*4+1]=d[q*4+2]=255}
+  }
+  if($('rc').checked||pilTex||lowTex){
+    const k=+$('str').value/100,rcOn=$('rc').checked;
+    /* the photo is analysed at its own resolution (at most 1100 px), the result is drawn at full size */
+    const as=Math.min(1,1100/W0,1100/H0),aw=Math.max(8,Math.round(W0*as)),ah=Math.max(8,Math.round(H0*as)),NA=aw*ah;
+    const ac=document.createElement('canvas');ac.width=aw;ac.height=ah;const ax=ac.getContext('2d',{willReadFrequently:true});ax.imageSmoothingQuality='high';
+    const down=img=>{ax.fillStyle='#000';ax.fillRect(0,0,aw,ah);ax.drawImage(img,0,0,aw,ah);const q=ax.getImageData(0,0,aw,ah).data,o=new Float32Array(NA);for(let i=0;i<NA;i++)o[i]=q[i*4]/255;return o};
+    let ma;
+    if(maskImg)ma=down(maskImg);
+    else{ma=new Float32Array(NA);for(let j=0;j<ah;j++){const y=Math.min(H-1,Math.floor((j+.5)*H/ah));for(let i=0;i<aw;i++)ma[j*aw+i]=m[y*W+Math.min(W-1,Math.floor((i+.5)*W/aw))]}}
+    const pma=pilImg?down(pilImg):null;
+    /* the lower part is its own layer: in the second colour, or (fabric companions) in the main fabric when no second colour is given,
+       so its brightness is matched to the new fabric instead of keeping the darker or lighter old companion fabric */
+    const lowMode=curIdx>=0?LOWER[curIdx]:null,zo=(curIdx>=0&&ZONE_OPT[curIdx])||{},lowOn=!!(lowImg&&lowMode&&(lowTex||(lowMode==='fab'&&(curTex||rcOn))||(zo.own&&(curTex||rcOn||pilTex))));
+    let zm=null,zma=null,A1=null;
+    if(lowOn){x.fillStyle='#000';x.fillRect(0,0,W,H);x.drawImage(lowImg,0,0,W,H);const zd=x.getImageData(0,0,W,H).data;zm=new Float32Array(N);for(let q=0;q<N;q++)zm[q]=zd[q*4]/255;
+      x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(photo,0,0,W,H);zma=down(lowImg)}
+    const bgKey=maskImg?'':($('bg').checked?'bg'+$('tol').value:'nobg');
+    if(ana.photo!==photo||ana.mask!==maskImg||ana.bg!==bgKey||!ana.a||ana.a.W!==aw){
+      ax.fillStyle='#fff';ax.fillRect(0,0,aw,ah);ax.drawImage(photo,0,0,aw,ah);
+      const a=analyse(ax.getImageData(0,0,aw,ah).data,ma,aw,ah);ana={photo,mask:maskImg,bg:bgKey,a}}
+    const A0=ana.a;
+    if(lowOn){ /* the lower part is analysed on its own: its old fabric or eco-leather has its own texture and brightness */
+      if(ana2.photo!==photo||ana2.img!==lowImg||!ana2.a||ana2.a.W!==aw){ax.fillStyle='#fff';ax.fillRect(0,0,aw,ah);ax.drawImage(photo,0,0,aw,ah);ana2={photo,img:lowImg,a:analyse(ax.getImageData(0,0,aw,ah).data,zma,aw,ah)}}
+      A1=ana2.a}
+    /* the layers are laid one over another (fabric, pillows, second colour), so their soft edges blend into each other and the old photo does not show through */
+    const layers=[],sup=zo.flat?zma:null;
+    if(curTex||(rcOn&&!pilTex)){const wa=new Float32Array(NA);for(let i=0;i<NA;i++)wa[i]=ma[i]*(pma?1-pma[i]:1)*(zma?1-zma[i]:1);layers.push([m,wa,curTex,A0,sup,0])}
+    if(pm&&(pilTex||curTex||rcOn))layers.push([pm,pma,pilTex||curTex,A0,sup,0]);
+    if(lowOn)layers.push([zm,zma,lowTex||(lowMode==='fab'?curTex:{fi:-1,hex:zo.own}),A1,null,zo.flat?1:0]);
+    const d0=k<1?d.slice():null;
+    /* real size of one pixel, so the unevenness and the pattern are drawn at their true scale */
+    let bx0=W,bx1=-1;for(let y=0;y<H;y+=2)for(let xx=0;xx<W;xx++)if(m[y*W+xx]>.5){if(xx<bx0)bx0=xx;if(xx>bx1)bx1=xx}
+    const mw=curIdx>=0&&models[curIdx]?parseFloat(String(models[curIdx][4]||'').split('*')[0]):NaN;
+    const mmpx=(mw>300&&mw<9000?mw:2400)/Math.max(50,bx1-bx0+1);
+    for(const [wt,wa,tex,AL,sp,fl] of layers){
+      let pat=null;if(tex&&tex.pattern&&tex.fi>=0){try{pat=await patternTile(tex.fi,tex.ci)}catch(e){pat=null}}
+      const [tk,amp,tsc]=texCfg(tex);const T=amp>0?await getTexF(tk):null;
+      if(my!==window._pid)return;
+      const A=pat?pat.mean:hexLin((tex&&tex.hex)||$('tc').value),YA=Math.max(1e-4,lumL(A));
+      const s=shadeLayer(AL,wa,YA,sp,fl);
+      const fx=aw/W,fy=ah/H,tst=mmpx/tsc,pst=mmpx/PAT_MM,al=.5,k0=.8,ik=1/(1-k0),HA=[al*YA+(1-al)*A[0],al*YA+(1-al)*A[1],al*YA+(1-al)*A[2]];
+      const c3=[0,0,0],h3=[0,0,0];
+      for(let y=0;y<H;y++){
+        const sy=Math.min(ah-1,Math.max(0,(y+.5)*fy-.5)),y0=Math.floor(sy),y1=Math.min(ah-1,y0+1),wy=sy-y0;
+        let tv=(y*tst)%TEX_N,tv0=Math.floor(tv),tfy=tv-tv0,tv1=(tv0+1)%TEX_N;
+        for(let xx=0;xx<W;xx++){const q=y*W+xx,w=wt[q];if(!(w>0))continue;
+          const sx=Math.min(aw-1,Math.max(0,(xx+.5)*fx-.5)),x0=Math.floor(sx),x1=Math.min(aw-1,x0+1),wx=sx-x0;
+          let sv=(s[y0*aw+x0]*(1-wx)+s[y0*aw+x1]*wx)*(1-wy)+(s[y1*aw+x0]*(1-wx)+s[y1*aw+x1]*wx)*wy;
+          if(T){const tu=(xx*tst)%TEX_N,tu0=Math.floor(tu),tfx=tu-tu0,tu1=(tu0+1)%TEX_N;
+            sv+=amp*((T[tv0*TEX_N+tu0]*(1-tfx)+T[tv0*TEX_N+tu1]*tfx)*(1-tfy)+(T[tv1*TEX_N+tu0]*(1-tfx)+T[tv1*TEX_N+tu1]*tfx)*tfy)}
+          const E=Math.exp(sv);let ca=A,ch=HA;
+          if(pat){const pu=(xx*pst)%pat.w,pv=(y*pst)%pat.h,pu0=Math.floor(pu),pv0=Math.floor(pv),pfx=pu-pu0,pfy=pv-pv0,pu1=(pu0+1)%pat.w,pv1=(pv0+1)%pat.h;
+            const i00=pv0*pat.w+pu0,i01=pv0*pat.w+pu1,i10=pv1*pat.w+pu0,i11=pv1*pat.w+pu1,w00=(1-pfx)*(1-pfy),w01=pfx*(1-pfy),w10=(1-pfx)*pfy,w11=pfx*pfy;
+            c3[0]=pat.R[i00]*w00+pat.R[i01]*w01+pat.R[i10]*w10+pat.R[i11]*w11;
+            c3[1]=pat.G[i00]*w00+pat.G[i01]*w01+pat.G[i10]*w10+pat.G[i11]*w11;
+            c3[2]=pat.B[i00]*w00+pat.B[i01]*w01+pat.B[i10]*w10+pat.B[i11]*w11;
+            for(let c=0;c<3;c++)h3[c]=al*YA+(1-al)*c3[c];ca=c3;ch=h3}
+          const p=q*4;
+          for(let c=0;c<3;c++){let v=E<=1?ca[c]*E:ca[c]+(E-1)*ch[c];if(v>k0)v=k0+(1-k0)*(1-Math.exp(-(v-k0)*ik));
+            d[p+c]=d[p+c]*(1-w)+L2S[v<=0?0:v>=1?16384:(v*16384+.5)|0]*w}}}
+    }
+    if(d0)for(let i=0;i<d.length;i+=4)for(let c=0;c<3;c++)d[i+c]=d0[i+c]+k*(d[i+c]-d0[i+c]);
+  }
+  x.putImageData(im,0,0);
+  /* fit into template frame proportion 6368571:2667000 */
+  const o=document.createElement('canvas');o.width=2390;o.height={arm:1850,chair:1850,table:1306}[kind()]||1001;const ox=o.getContext('2d');
+  ox.fillStyle='#fff';ox.fillRect(0,0,o.width,o.height);ox.imageSmoothingQuality='high';
+  let x0=W,y0=H,x1=-1,y1=-1;
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const p=(j*W+i)*4;if(d[p]<242||d[p+1]<242||d[p+2]<242){if(i<x0)x0=i;if(i>x1)x1=i;if(j<y0)y0=j;if(j>y1)y1=j}}
+  if(x1<0){x0=0;y0=0;x1=W-1;y1=H-1}
+  const pad=Math.round(Math.max(x1-x0,y1-y0)*0.02);x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(W-1,x1+pad);y1=Math.min(H-1,y1+pad);
+  const cw=x1-x0+1,ch=y1-y0+1;
+  const s2=Math.min(o.width/cw,o.height/ch);ox.drawImage(cv,x0,y0,cw,ch,(o.width-cw*s2)/2,(o.height-ch*s2)/2,cw*s2,ch*s2);
+  if(my!==window._pid)return;
+  o.toBlob(b=>{if(my!==window._pid)return;outPng=b;const u=URL.createObjectURL(b);$('ph').src=u;$('ph').style.display='block';$('pimg').src=u;$('pimg').hidden=false;$('pnone').hidden=true},'image/png');
+}
+
+/* ---------- tables and chairs (mamadomahome.ru) ---------- */
+let tcData=null,tcCur=null,tcLoading=null,tcLastQ=null;
+function loadTC(){if(tcData)return Promise.resolve(tcData);return tcLoading||(tcLoading=getJSON('tc.json').then(d=>{tcData=d;return d}))}
+function fillTcList(){if(!tcData)return;const k=kind()==='table'?'стол':'стул';
+  $('tcl').innerHTML=tcData.items.filter(it=>it[0]===k||(k==='стул'&&it[0]==='табурет')).map(it=>'<option value="'+esc(it[1])+'"></option>').join('')}
+const normU=s=>(s||'').toUpperCase().replace(/Ё/g,'Е').replace(/\s*-\s*/g,'-').replace(/\s+/g,' ').trim();
+const upc=s=>(s||'').toUpperCase().replace(/Ё/g,'Е').replace(/\s+/g,' ').trim();
+const nl=s=>(s||'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9]+/g,' ').trim();
+const VARS=[['кер',/кер/i],['стекл',/стекл/i],['дбсп',/дбсп/i],['комп',/компакт/i],['закр',/закругл/i],['кругл',/(^|[^а-яё])кругл/i],['нераз',/нераздвиж/i],['нов',/новый/i]];
+const DIMRX=/(\d+)\s*(?:\(\s*(\d+)\s*(?:\+\s*(\d+)\s*)?\))?\s*[xх×*]\s*(\d+)\s*(?:\(\s*(\d+)\s*\))?/i;
+function parseDims(s){const m=(s||'').match(DIMRX);
+  if(!m){const r=(s||'').match(/(?:^|[\sØDД])(\d{2,3})(?:\s*\(\s*\+?\s*(\d+)\s*\))?\s*(?:см)?\s*$/i);if(!r)return null;
+    const L=+r[1],a=+(r[2]||0);return{L,W:L,open:a?(L+a)+'*'+L:'',both:false,one:true}}
+  const L=+m[1],a=+(m[2]||0),b=+(m[3]||0),W=+m[4],we=+(m[5]||0);let open='',both=false;
+  if(a&&b){open=(L+a+b)+'*'+W;both=true}else if(a){open=(a>L?a:L+a)+'*'+W}else if(we){open=L+'*'+(W+we)}
+  return{L,W,open,both}}
+function parse1C(q){
+  const s=(q||'').replace(/\s+/g,' ').trim();const m=s.match(/^(стол|стул|табурет)(\s+барный)?\s+/i);
+  const kind=m?m[1].toLowerCase():'';const parts=(m?s.slice(m[0].length):s).split(',').map(x=>x.trim()).filter(Boolean);
+  const name=parts.shift()||'';const flags=VARS.filter(x=>x[1].test(s)).map(x=>x[0]);
+  const core=normU(name.replace(/керамика|со стеклом|дбсп|компакт|закругленный|круглый|нераздвижной|новый/ig,' '));
+  let dims='',suffix='',color='',legs='';
+  for(const x of parts){
+    if(/упак/i.test(x))continue;
+    const w=x.match(/^(нераздвижной|раздвижной)\s*(.*)$/i);
+    if(w){suffix=w[1].toLowerCase();if(!dims&&/\d/.test(w[2]))dims=w[2];continue}
+    if(!dims&&(DIMRX.test(x)||/^[ØDД]?\s*\d{2,3}(\s*\(.*\))?\s*(см)?$/i.test(x))){dims=x;continue}
+    if(!color){const i=x.lastIndexOf('/');if(i>0){color=x.slice(0,i).trim();legs=x.slice(i+1).trim()}else color=x}
+  }
+  return{kind,name,core,flags,dims,suffix,color,legs}}
+function colScore(a,b){if(!a)return 0;a=nl(a);b=nl(b);if(a===b)return 10;
+  const code=x=>(x.match(/^([а-яa-z]\d{1,3})(?=\s|$)/)||[])[1];const ta=new Set(a.split(' ')),tb=new Set(b.split(' '));
+  let n=0;for(const t of ta)if(tb.has(t))n++;let sc=6*n/Math.max(ta.size,tb.size);if(code(a)&&code(a)===code(b))sc+=4;return sc}
+function findTC(q){
+  const p=parse1C(q),items=tcData.items,sq=x=>x.replace(/[^А-Я0-9]/g,'');
+  const okK=it=>!p.kind||it[0]===p.kind||(p.kind==='стул'&&it[0]==='табурет')||(!p.kind&&true);
+  const kk=kind()==='table'?'стол':'стул',okMode=it=>p.kind?true:(it[0]===kk||(kk==='стул'&&it[0]==='табурет'));
+  let c=items.filter(it=>okK(it)&&okMode(it)&&it[2]===p.core);
+  if(!c.length)c=items.filter(it=>okK(it)&&okMode(it)&&sq(it[2])===sq(p.core));
+  if(!c.length&&sq(p.core).length>2)c=items.filter(it=>okK(it)&&okMode(it)&&(sq(it[2]).startsWith(sq(p.core))||sq(p.core).startsWith(sq(it[2]))));
+  if(!c.length)return{p,it:null};
+  const d=parseDims(p.dims);let best=null;
+  for(const it of c){const f=it[3]?it[3].split(' '):[];let fs=0;for(const x of f)fs+=p.flags.includes(x)?3:-2;for(const x of p.flags)if(!f.includes(x))fs-=1;
+    it[11].forEach((e,ei)=>{let sc=fs+colScore(p.color,e[0])+(p.legs&&nl(p.legs)===nl(e[1])?4:0);
+      if(d){const es=(e[2]||'').replace(/^D/,'');if(es===d.L+'*'+d.W||es===String(d.L))sc+=4}
+      if(!best||sc>best.s)best={s:sc,it,ei}})}
+  return{p,it:best.it,ei:best.ei}}
+const abbr=s=>upc(s).replace(/(^|\s)ПРЕМИУМ(?=\s|\/|$)/g,'$1ПРЕМ').replace(/\s+(?:СТ\s+)?КЕР(?=\s|\/|$)/g,'');
+const edColor=e=>abbr(e[0])+(e[1]?'/'+upc(e[1]):'');
+const tcKindLabel=()=>tcCur&&tcCur.it[0]==='табурет'?'ТАБУРЕТ':'СТУЛ';
+function fillEd(it,ei){const sel=$('tced');
+  if(!it){sel.innerHTML='<option value="">Сначала вставьте строку из 1С</option>';return}
+  sel.innerHTML=it[11].map((e,i)=>'<option value="'+i+'">'+esc(e[0]+(e[1]?' · ножки '+e[1]:'')+(e[2]&&it[0]==='стол'?' · '+e[2]:''))+'</option>').join('');sel.value=String(ei)}
+function applyTC(restore){
+  if(!tcData){loadTC().then(()=>applyTC(restore));return}
+  const q=v('tcq'),l=$('tclink');
+  if(!restore&&q===tcLastQ)return;tcLastQ=q;
+  if(!q){tcCur=null;fillEd(null);l.textContent='Вставьте строку из отчёта 1С как есть. Фото нужной расцветки, размеры и материалы подставятся с mamadomahome.ru.';render();return}
+  const r=findTC(q);
+  if(r.p.kind){const k=r.p.kind==='стол'?'table':'chair';if(k!==kind()){setKind(k,true);fillTcList()}}
+  const put=(k,val)=>{if(!restore||!v(k))$(k).value=val};
+  if(!r.it){tcCur=null;fillEd(null);
+    if(!restore){window._pid=(window._pid||0)+1;window._tcp++;photo=null;outPng=null;$('pimg').hidden=true;$('ph').style.display='none';$('pnone').hidden=false;$('pnone').textContent=PHT[kind()]}
+    put('t_name',upc(r.p.name));put('t_suf',r.p.suffix);put('t_color',r.p.color?abbr(r.p.color)+(r.p.legs?'/'+upc(r.p.legs):''):'');
+    const d=parseDims(r.p.dims);if(d){put('t_size',d.L+'*'+d.W+'см');put('t_open',d.open?d.open+'см':'')}
+    l.textContent='На mamadomahome.ru не нашёл «'+(r.p.name||q)+'». Проверьте название или заполните поля ниже и загрузите фото вручную.';render();return}
+  tcCur={it:r.it,ei:r.ei};const it=r.it,e=it[11][r.ei];
+  put('t_name',upc(r.p.core?r.p.name:it[2]).replace(/\s*-\s*/g,'-'));
+  if(it[0]==='стол'){
+    const suf=r.p.suffix||it[7];put('t_suf',suf);
+    put('t_color',r.p.color?abbr(r.p.color)+(r.p.legs?'/'+upc(r.p.legs):''):edColor(e));
+    const d1=parseDims(r.p.dims),d2=parseDims(it[4]),d=d1||d2,round=/^D/.test(e[2]||'')||it[3].split(' ').includes('кругл');
+    const fixed=suf==='нераздвижной';
+    /* 1C gave the size without the extension: take the extension from the site when the length matches */
+    if(d1&&!d1.open&&d2&&d2.open&&d2.L===d1.L){d1.open=d2.open.split('*')[0]+'*'+d1.W;d1.both=d2.both}
+    if(d){put('t_size',(round?'Ø'+d.L:d.L+'*'+d.W)+'см');put('t_open',!fixed&&d.open?d.open+'см':'')}
+    put('t_mat',it[5]);put('t_mech',fixed?'':it[6]==='бабочка'?'бабочка':it[6]==='вставка'?(d&&d.both?'боковой раздвижной':'вставка'):'');
+    if(!v('t_country'))$('t_country').value='Россия';if(!v('t_war'))$('t_war').value='18 месяцев';
+  }
+  l.textContent='';const a=document.createElement('a');a.href=it[10];a.target='_blank';a.rel='noopener';a.textContent=it[1];
+  l.append('Найдено на mamadomahome.ru: ',a,document.createTextNode(' · '+e[0]+(e[1]?', ножки '+e[1]:'')));
+  if(r.p.legs&&e[1]&&nl(r.p.legs)!==nl(e[1]))l.append(document.createTextNode('. Ножек «'+r.p.legs.toLowerCase()+'» с этой расцветкой на сайте нет, на фото ножки '+e[1]));
+  if(r.p.color&&colScore(r.p.color,e[0])<6)l.append(document.createTextNode('. Цвет «'+r.p.color+'» на сайте не нашёл, показана ближайшая расцветка: выберите нужную ниже.'));
+  fillEd(it,r.ei);render();loadTcPhoto();
+}
+/* photos of one item: tc/<item>.json holds every colour of it, so switching colours is instant */
+const tcB={};
+function tcBundle(k){return tcB[k]||(tcB[k]=getJSON('tc/'+k+'.json').catch(err=>{delete tcB[k];throw err}))}
+function loadTcPhoto(){
+  if(!tcCur)return;const e=tcCur.it[11][tcCur.ei],my=++window._tcp;
+  /* the old photo goes at once, so a tag is never made with the previous item's photo */
+  window._pid=(window._pid||0)+1;outPng=null;$('pimg').hidden=true;$('ph').style.display='none';$('pnone').hidden=false;$('pnone').textContent='Загружаю фото…';
+  tcBundle(tcData.items.indexOf(tcCur.it)).then(b=>imgFrom(b.img[e[3]])).then(i=>{if(my!==window._tcp)return;photo=i;maskImg=null;pilImg=null;lowImg=null;lowTex=null;$('bg').checked=false;$('rc').checked=false;curTex=null;pilTex=null;process()})
+    .catch(err=>photoErr('Фото не загрузилось ('+(err&&err.message||err)+'). Загрузите фото вручную.'));
+}
+window._tcp=0;
+$('tcq').addEventListener('change',()=>applyTC(false));
+$('tcq').addEventListener('input',()=>{clearTimeout(window._tq);window._tq=setTimeout(()=>applyTC(false),600)});
+$('tced').addEventListener('change',()=>{if(!tcCur)return;tcCur.ei=+$('tced').value;const e=tcCur.it[11][tcCur.ei];
+  if(tcCur.it[0]==='стол')$('t_color').value=edColor(e);render();loadTcPhoto()});
+
+/* ---------- docx ---------- */
+/* in the browser the file goes to Downloads; in the desktop app, if downloads are not available there,
+   it is saved to Documents\Ценники and opened in Word */
+let desk=null;
+const canSave=()=>!!(dl||(desk&&desk.fs));
+async function saveDoc(fn,blob){
+  if(dl){await dl.save({filename:fn,data:blob});return 'Готово: '+fn}
+  const dir='~/Documents/Ценники',p=dir+'/'+fn;
+  await desk.fs.mkdir(dir,{recursive:true});
+  await desk.fs.writeFile(p,new Uint8Array(await blob.arrayBuffer()));
+  desk.shell.openPath(p).catch(e=>console.error(e));
+  return 'Сохранено в Документы\\Ценники: '+fn}
+let parts=null,media={};
+async function loadTpl(){
+  if(parts)return;
+  parts=await getJSON('parts.json');
+  for(const n of['image1.png','image3.png'])media[n]=await getBlob(n);
+}
+/* table tag font sizes (pt), Aptos-like widths: keep each line on one line */
+const emW=(t,u)=>[...(t||'')].reduce((a,c)=>a+(/[A-ZА-ЯЁ]/.test(c)?.68:/[0-9]/.test(c)?.58:c===' '?.24:/[.,:\/\-()*]/.test(c)?.3:.54),0);
+function tableSizes(){
+  const kw=emW('Стол ')*21,sw=emW(v('t_suf')?', '+v('t_suf'):'')*21;
+  const tn=Math.max(20,Math.min(34,Math.floor((425-kw-sw)/Math.max(1,emW(up(v('t_name'))))*2)/2));
+  const tc=Math.max(14,Math.min(21,Math.floor(455/Math.max(1,emW(up(v('t_color'))))*2)/2));
+  const tm=Math.max(14,Math.min(20,Math.floor(250/Math.max(1,emW(v('t_mat'))) *2)/2));
+  const p=fmtPrice(v('price'))||'0',pw=emW(p),p8=8*.58+2*.3;
+  const tps=Math.max(40,Math.min(65,Math.floor(65*p8/Math.max(p8,pw)*2)/2));
+  return{tn,tc,tm,tps}}
+/* is the tag ready to save, and under which file name */
+const fname=t=>t.replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim()+'.docx';
+function tagCheck(){const k=kind();
+  if(k==='table'){
+    if(!v('t_name')||!v('price'))return{err:'Вставьте строку из 1С (или заполните название стола) и цену.'};
+    if(!outPng)return{err:'Нет фото стола: выберите расцветку или загрузите фото.'};
+    return{fn:fname('Ценник Стол '+up(v('t_name'))+' '+up(v('t_color')))}}
+  if(k==='arm'||k==='chair'){const ch=k==='chair',name=ch?up(v('t_name')):armName(),kl=ch?tcKindLabel():'Кресло';
+    if(!name||!v('price'))return{err:ch?'Вставьте строку из 1С (или заполните название стула) и цену.':'Заполните название кресла и цену.'};
+    if(!outPng)return{err:ch?'Нет фото стула: выберите расцветку или загрузите фото.':'Загрузите фото кресла.'};
+    return{fn:fname('Ценник '+(ch?kl[0]+kl.slice(1).toLowerCase():'Кресло')+' '+name+(ch&&tcCur?' '+tcCur.it[11][tcCur.ei][0]:''))}}
+  if(!v('model')||!v('price'))return{err:'Заполните хотя бы название модели и цену.'};
+  if(!outPng)return{err:'Загрузите фото дивана.'};
+  return{fn:fname('Ценник '+v('model')+' '+v('fabric')+' '+v('color'))}}
+let tparts=null;
+async function goTable(){
+  const m=$('msg');
+  const tk=tagCheck();if(tk.err){m.textContent=tk.err;return}
+  if(!canSave()){m.textContent='Скачивание недоступно в этом окне. Откройте страницу на claude.ai в браузере.';return}
+  $('go').disabled=true;m.textContent='Собираю документ…';
+  try{
+    if(!tparts)tparts=await getJSON('tparts.json');
+    if(!media['image1.png'])media['image1.png']=await getBlob('image1.png');
+    const sz=tableSizes(),mech=v('t_mech');
+    const val={KIND:'Стол',NAME:up(v('t_name')),SUFFIX:v('t_suf')?', '+v('t_suf'):'',COLOR:up(v('t_color')),SIZE:v('t_size'),OPEN:v('t_open'),
+      MAT:v('t_mat'),MECH:mech,COUNTRY:v('t_country'),WARL:mech?'Гарантия на механизм':'Гарантия',WAR:v('t_war'),PRICE:fmtPrice(v('price')),
+      NAME_SZ:String(sz.tn*2),COLOR_SZ:String(sz.tc*2),MAT_SZ:String(sz.tm*2),PRICE_SZ:String(sz.tps*2)};
+    /* a row with no value is taken out; an empty copy of it goes below the list so the price stays where it is in the template */
+    const gaps=[];
+    let doc=tparts['word/document.xml'].replace(/\{\{#(OPEN|MECH)\}\}([\s\S]*?)\{\{\/\1\}\}/g,(_,k,body)=>{
+      if(val[k])return body;gaps.push(body.replace(/(<w:t(?: [^>]*)?>)[^<]*(<\/w:t>)/g,'$1$2'));return ''});
+    if(gaps.length){const i=doc.indexOf('</w:p>',doc.indexOf('{{WARL}}'))+6;doc=doc.slice(0,i)+gaps.join('')+doc.slice(i)}
+    doc=doc.replace(/\{\{([A-Z_]+)\}\}/g,(_,k)=>esc(val[k]??''));
+    const z=new JSZip();
+    for(const [p,t] of Object.entries(tparts))z.file(p,p==='word/document.xml'?doc:t);
+    z.file('word/media/image1.png',media['image1.png']);z.file('word/media/image2.png',outPng);
+    const blob=await z.generateAsync({type:'blob',compression:'DEFLATE'});
+    const fn=tk.fn;
+    m.textContent=await saveDoc(fn,blob);
+  }catch(e){m.textContent=e&&e.code==='declined'?'Скачивание отменено.':'Не получилось: '+(e&&(e.message||e.code)||e)}
+  $('go').disabled=false;
+}
+let armXml=null;
+async function goArm(){
+  const m=$('msg'),ch=kind()==='chair',what=ch?'стула':'кресла',name=ch?up(v('t_name')):armName();
+  const tk=tagCheck();if(tk.err){m.textContent=tk.err;return}
+  if(!canSave()){m.textContent='Скачивание недоступно в этом окне. Откройте страницу на claude.ai в браузере.';return}
+  $('go').disabled=true;m.textContent='Собираю документ…';
+  try{
+    await loadTpl();
+    if(!armXml)armXml=await getText('arm.xml');
+    const price=fmtPrice(v('price')),sz=armSizes(name,price),kl=ch?tcKindLabel():'Кресло';
+    const after=Math.max(0,Math.round(((809-.952*sz.ps)-(634.8+1.221*sz.ns))*20));
+    const val={KIND:kl,NAME:name,NAME_SZ:String(sz.ns*2),PRICE:price,PRICE_SZ:String(sz.ps*2),AFTER:String(after)};
+    const z=new JSZip();
+    for(const [p,t] of Object.entries(parts))z.file(p,p==='word/document.xml'?armXml.replace(/\{\{([A-Z_]+)\}\}/g,(_,k)=>esc(val[k]??'')):t);
+    z.file('word/media/image1.png',media['image1.png']);z.file('word/media/image3.png',media['image3.png']);z.file('word/media/image2.png',outPng);
+    const blob=await z.generateAsync({type:'blob',compression:'DEFLATE'});
+    const fn=tk.fn;
+    m.textContent=await saveDoc(fn,blob);
+  }catch(e){m.textContent=e&&e.code==='declined'?'Скачивание отменено.':'Не получилось: '+(e&&(e.message||e.code)||e)}
+  $('go').disabled=false;
+}
+$('go').addEventListener('click',async()=>{
+  const m=$('msg');
+  if(kind()==='table')return goTable();
+  if(kind()==='arm'||kind()==='chair')return goArm();
+  const tk=tagCheck();if(tk.err){m.textContent=tk.err;return}
+  if(!canSave()){m.textContent='Скачивание недоступно в этом окне. Откройте страницу на claude.ai в браузере.';return}
+  $('go').disabled=true;m.textContent='Собираю документ…';
+  try{
+    await loadTpl();
+    const val={MODEL:up(v('model')),FABRIC:up(v('fabric')),COLOR:up(colorText()),GMF:v('gmf'),CODE:v('code'),DIMS:v('dims'),SLEEP:v('sleep'),MECH:v('mech'),COUNTRY:v('country'),SOFT:v('soft'),WARRANTY:v('war'),...splitPrice(fmtPrice(v('price'))),CURRENCY:'сум'};
+    const z=new JSZip();
+    for(const [p,t] of Object.entries(parts))z.file(p,p==='word/document.xml'?t.replace(/\{\{([A-Z_]+)\}\}/g,(_,k)=>esc(val[k]??'')):t);
+    z.file('word/media/image1.png',media['image1.png']);z.file('word/media/image3.png',media['image3.png']);z.file('word/media/image2.png',outPng);
+    const blob=await z.generateAsync({type:'blob',compression:'DEFLATE'});
+    const name=tk.fn;
+    m.textContent=await saveDoc(name,blob);
+  }catch(e){m.textContent=e&&e.code==='declined'?'Скачивание отменено.':'Не получилось: '+(e&&(e.message||e.code)||e)}
+  $('go').disabled=false;
+});
+
+/* ---------- screenshot of the tag to the clipboard ---------- */
+let h2c=null;
+function loadH2C(){return h2c||(h2c=new Promise((res,rej)=>{if(window.html2canvas)return res(window.html2canvas);
+  const sc=document.createElement('script');sc.src='html2canvas.min.js';sc.onload=()=>res(window.html2canvas);
+  sc.onerror=()=>{h2c=null;rej(new Error('не загрузилась программа скриншота'))};document.head.append(sc)}))}
+async function shotBlob(){
+  const lib=await loadH2C(),sh=document.querySelector('.sheet'),w=sh.getBoundingClientRect().width;
+  const c=await lib(sh,{scale:1600/w,backgroundColor:'#ffffff',logging:false});
+  return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('пустой скриншот')),'image/png'))}
+$('shot').addEventListener('click',async()=>{
+  const m=$('msg'),btn=$('shot');m.textContent='Делаю скриншот…';btn.disabled=true;
+  const bp=shotBlob();bp.catch(()=>{});
+  try{
+    if(!navigator.clipboard||!window.ClipboardItem)throw new Error('буфер обмена недоступен');
+    try{await navigator.clipboard.write([new ClipboardItem({'image/png':bp})])}
+    catch(e){if(e&&e.name==='NotAllowedError')throw e;await navigator.clipboard.write([new ClipboardItem({'image/png':await bp})])}
+    m.textContent='Скриншот скопирован. Вставьте его через Ctrl+V: в Telegram, WhatsApp, Word.'
+  }catch(e){console.error(e);
+    try{const b=await bp,fn=(tagCheck().fn||'Ценник.docx').replace(/\.docx$/,'.png');
+      if(!canSave())throw e;await saveDoc(fn,b);m.textContent='В буфер скопировать не получилось, скриншот сохранён файлом: '+fn}
+    catch(e2){m.textContent='Не получилось сделать скриншот: '+(e2&&(e2.message||e2.code)||e2)}}
+  btn.disabled=false});
+
+/* ---------- init ---------- */
+/* offline copy: the logo as data, so the screenshot canvas is not blocked by a local file */
+if(OFF)loadData('image1.png').then(u=>{document.querySelector('.sheet .logo').src=u}).catch(()=>{});
+if(OFF&&window.showSaveFilePicker)document.addEventListener('click',ev=>{
+  if(!ev.target.closest||!ev.target.closest('#go')||$('go').disabled)return;const tk=tagCheck();if(tk.err)return;
+  window._fh=showSaveFilePicker({suggestedName:tk.fn,types:[{description:'Документ Word',accept:{'application/vnd.openxmlformats-officedocument.wordprocessingml.document':['.docx']}}]});window._fh.catch(()=>{})},true);
+if(!window.claude)window.claude={use:async n=>n!=='downloads'?null:{save:async({filename,data})=>{
+  if(window._fh){const fh=window._fh;window._fh=null;let h;try{h=await fh}catch(e){throw{code:'declined'}}
+    const w=await h.createWritable();await w.write(data);await w.close();return}
+  const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}}};
+try{const s=JSON.parse(localStorage.getItem('tag_specs')||'{}');saved=s||{}}catch(e){}
+try{const dr=JSON.parse(localStorage.getItem('tag_draft')||'null');if(dr)for(const k of F)if(dr[k]!=null)$(k).value=dr[k]}catch(e){}
+try{setKind(localStorage.getItem('tag_kind')||'sofa',true)}catch(e){}
+render();
+Promise.all([
+  getJSON('fabrics.json').then(a=>{fabrics=a;$('fabs').innerHTML=a.map(f=>f[3].map(x=>'<option value="'+esc(x[0])+'">'+esc(f[1])+'</option>').join('')).join('')}),
+  getJSON('models.json').then(a=>{models=a;$('cats').innerHTML=a.map(m=>'<option value="'+esc(m[0])+'"></option>').join('')})
+]).then(()=>{
+  /* restored draft: load photo, fabric and pillows again */
+  if(kind()==='table'||kind()==='chair'){loadTC().then(()=>{fillTcList();applyTC(true)});return}
+  if(kind()==='arm')return;
+  if(v('cat'))pickModel(true);
+  if(v('fabcol'))applyFabric();else if(v('pcol'))applyPillow();
+}).catch(e=>{console.error(e);$('catlink').textContent='Каталог не загрузился, обновите страницу.'});
+(async()=>{
+  /* desktop app: an install button in the browser, our own icon and window size inside the app */
+  claude.use('desktop').then(async d=>{
+    desk=d;if(!desk)return;
+    if(desk.window){
+      try{const b=await (await fetch('icon.png')).blob();const u=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});await desk.app.dock.setIcon(u)}catch(e){console.error(e)}
+      desk.window.setOptions({width:1320,height:920,minWidth:900,minHeight:600}).catch(console.error);
+      return}
+    const btn=$('inst');
+    const offer=st=>{if(st==='opened'||st==='cancelled')return;
+      const open=st==='installed'&&desk.install.open;
+      if(open||st==='available'){btn.textContent=open?'Открыть приложение':'Установить как приложение';btn.hidden=false;
+        btn.onclick=()=>desk.install[open?'open':'request']().then(offer,console.error)}
+      else btn.hidden=true};
+    try{offer(await desk.install.state())}catch(e){console.error(e)}
+  });
+  dl=await claude.use('downloads');
+  db=await claude.use('db');
+  if(db){try{const t=setTimeout(()=>{},10000);const qs=await db.collection('models').get();clearTimeout(t);for(const s of qs.docs){const r=s.data();if(r&&r.name)saved[key(r.name)]=Object.assign({},r)}}catch(e){}}
+})();
+}
+</script>
+<script>
+/* web copy: offline cache, and an install button where the browser offers one (Chrome, Edge, Android) */
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();const b=document.getElementById('inst');if(!b)return;
+  b.textContent='Установить как приложение';b.hidden=false;b.onclick=()=>{e.prompt();e.userChoice.then(()=>{b.hidden=true})}});
+</script>
+</body>
+</html>
