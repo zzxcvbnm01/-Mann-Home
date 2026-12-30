@@ -77,7 +77,8 @@ canvas{display:none}
 .seg input{position:absolute;opacity:0;width:1px;height:1px}
 .seg label:has(input:checked){background:var(--red);color:#fff}
 .seg label:has(input:focus-visible){outline:2px solid var(--red);outline-offset:-3px}
-body:not([data-kind=sofa]) .sofa-only{display:none!important}
+body:not([data-kind=sofa]):not([data-kind=otto]) .sofa-only{display:none!important}
+body:not([data-kind=sofa]):not([data-kind=otto]):not([data-kind=arm]) .fab-only{display:none!important}
 body:not([data-kind=arm]) .arm-only{display:none!important}
 body:not([data-kind=table]):not([data-kind=chair]) .tc-only{display:none!important}
 body:not([data-kind=table]) .table-only{display:none!important}
@@ -111,22 +112,23 @@ body:not([data-kind=table]) .table-only{display:none!important}
 </style>
 </head>
 <body>
-<header><h1>Отдел ценников</h1><p>Ценники A4 в Word: диваны, кресла, столы и стулья</p><button id="inst" type="button" hidden>Установить как приложение</button></header>
+<header><h1>Отдел ценников</h1><p>Ценники A4 в Word: диваны, тахты, кресла, банкетки, столы и стулья</p><button id="inst" type="button" hidden>Установить как приложение</button></header>
 <main>
 <section>
 <form id="f" class="card" autocomplete="off">
 <h2>Новый ценник</h2>
 <div class="seg" role="radiogroup" aria-label="Что печатаем">
 <label><input type="radio" name="kind" value="sofa" checked> Диван</label>
+<label><input type="radio" name="kind" value="otto"> Тахта</label>
 <label><input type="radio" name="kind" value="arm"> Кресло</label>
 <label><input type="radio" name="kind" value="table"> Стол</label>
 <label><input type="radio" name="kind" value="chair"> Стул</label>
 </div>
 <div class="arm-only">
-<label for="arm">Название кресла</label>
-<input id="arm" list="arms" placeholder="Чарли">
+<label for="arm">Модель кресла или банкетки</label>
+<input id="arm" list="arms" placeholder="Верту, Чарли, банкетка Аврора…">
 <datalist id="arms"></datalist>
-<p class="hint">Ценник на кресло упрощённый: фото, «Кресло Название» и цена. Фото загрузите ниже.</p>
+<p class="hint" id="armlink">Выберите модель из каталога: фото и название подставятся сами. Ценник упрощённый: фото, «Кресло Название» и цена.</p>
 </div>
 <div class="tc-only">
 <label for="tcq">Строка из 1С</label>
@@ -141,10 +143,14 @@ body:not([data-kind=table]) .table-only{display:none!important}
 <input id="cat" list="cats" placeholder="Аватар, Марвел, Мальта…">
 <datalist id="cats"></datalist>
 <p class="hint" id="catlink"></p>
+</div>
+<div class="fab-only">
 <label for="fabcol">Ткань и цвет</label>
 <input id="fabcol" list="fabs" placeholder="Риалто цв.02 вайт">
 <datalist id="fabs"></datalist>
 <p class="hint" id="fablink"><a href="https://progres.gomel.by/fabric-catalog/" target="_blank" rel="noopener">Каталог тканей</a></p>
+</div>
+<div class="sofa-only">
 <div id="lowbox" hidden>
 <label for="lcol"><span id="lowlbl">Низ: второй цвет</span> <span id="lowsub" style="font-weight:400;color:#666">(обивка низа и боковин)</span></label>
 <input id="lcol" list="fabs" placeholder="Пусто — низ той же тканью">
@@ -208,7 +214,7 @@ body:not([data-kind=table]) .table-only{display:none!important}
 <div style="flex:1"><label for="sw" style="margin-top:0">или образец ткани (фото)</label><input id="sw" type="file" accept="image/*"></div>
 </div>
 <label for="str">Сила перекраски</label><input id="str" type="range" min="0" max="100" value="100">
-<p class="hint">Когда ткань и цвет найдены в каталоге, на диван переносятся цвет и фактура с образца ткани на сайте. Фон, тени и ножки не трогаются.</p>
+<p class="hint">Когда ткань и цвет найдены в каталоге, на мебель переносятся цвет и фактура с образца ткани на сайте. Фон, тени и ножки не трогаются.</p>
 <img id="ph" alt="Обработанное фото">
 </div>
 
@@ -235,7 +241,7 @@ body:not([data-kind=table]) .table-only{display:none!important}
 <div><em id="p_twarl" style="font-style:normal">Гарантия на механизм:</em> <span id="p_twar"></span></div>
 </div>
 <div class="tp tb-only">Цена:&nbsp; <b id="p_tprice"></b> сум</div>
-<div class="t1">Диван "<b id="p_model">АВАТАР</b>" &nbsp;<small>(<span id="p_fab">РИАЛТО</span> цв.<span id="p_col">02 ВАЙТ</span>)</small></div>
+<div class="t1"><span id="p_skind">Диван</span> "<b id="p_model">АВАТАР</b>" &nbsp;<small>(<span id="p_fab">РИАЛТО</span> цв.<span id="p_col">02 ВАЙТ</span>)</small></div>
 <div class="t2">ГМФ <span id="p_gmf">667</span> <em id="p_code">2610780429</em></div>
 <table>
 <tr><td>Габаритные размеры</td><td class="v25" id="p_dims"></td></tr>
@@ -266,12 +272,23 @@ const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'
 const v=id=>$(id).value.trim();
 
 const kind=()=>document.body.dataset.kind||'sofa';
-const KINDS=['sofa','arm','table','chair'],PHT={sofa:'Фото дивана',arm:'Фото кресла',table:'Фото стола',chair:'Фото стула'};
+const KINDS=['sofa','otto','arm','table','chair'],PHT={sofa:'Фото дивана',otto:'Фото тахты',arm:'Фото кресла',table:'Фото стола',chair:'Фото стула'};
+/* models.json holds sofas, ottomans (тахты) and armchairs/benches; the 10th field is the type, sofas have none */
+const SOFAK=k=>k==='sofa'||k==='otto';
+const KTYPES={sofa:['Диван'],otto:['Тахта'],arm:['Кресло','Кресло раскладное','Банкетка']};
+const mtype=m=>m[9]||'Диван';
+const kmodels=k=>models.filter(m=>(KTYPES[k]||KTYPES.sofa).includes(mtype(m)));
+let specKind=null;try{specKind=localStorage.getItem('tag_skind')}catch(e){}
+function fillCats(){const k=SOFAK(kind())?kind():'sofa',o=L=>L.map(m=>'<option value="'+esc(m[0])+'"></option>').join('');
+  $('cats').innerHTML=o(kmodels(k));$('arms').innerHTML=o(kmodels('arm'))}
 const armName=()=>{const s=v('arm').replace(/^кресло\s+/i,'').replace(/\s+/g,' ');return s?s[0].toUpperCase()+s.slice(1):''};
+/* the armchair tag: a catalog model gives its own kind (Кресло, Кресло раскладное, Банкетка) and name, otherwise the typed name */
+const armInfo=()=>{const m=findModel(v('arm'),'arm');return m?{kind:mtype(m),name:m[1],m}:{kind:'Кресло',name:armName(),m:null}};
+const emK=t=>[...(t||'')].reduce((a,c)=>a+(/[A-ZА-ЯЁ]/.test(c)?.6:c===' '?.226:.548),0);
 /* font sizes for the armchair tag (pt): name up to 58, price up to 80, shrink when the text is long */
-function armSizes(name,price){
-  const w=[...(name||'Название')].reduce((a,c)=>a+(/[A-ZА-ЯЁ]/.test(c)?.6:c===' '?.226:.548),0);
-  const ns=Math.max(24,Math.min(58,Math.floor(406/(w+.226)*2)/2));
+function armSizes(name,price,kl){
+  const w=emK(name||'Название'),room=406-Math.max(0,28*(emK(kl||'Кресло')-emK('Кресло'))); /* a longer kind (Кресло раскладное, Банкетка) leaves less room */
+  const ns=Math.max(24,Math.min(58,Math.floor(room/(w+.226)*2)/2));
   const pd=(price||'0').replace(/\D/g,'').length,pdots=(price.match(/\./g)||[]).length;
   const ps=Math.max(36,Math.min(80,Math.floor(376/(pd*.507+pdots*.267+.226)*2)/2));
   return{ns,ps}}
@@ -282,15 +299,21 @@ function setKind(k,init){
   for(const r of document.querySelectorAll('input[name=kind]'))r.checked=r.value===k;
   try{localStorage.setItem('tag_kind',k)}catch(e){}
   $('phtitle').textContent=PHT[k];
+  $('cat').placeholder=k==='otto'?'Мальта, Корсика, Кларк':'Аватар, Марвел, Мальта…';
+  if(models.length)fillCats();
   $('tcq').placeholder=k==='chair'?'Стул ТРАМП-360, Г26 мокко - Р мокко/КАПУЧИНО':'Стол МИЛАНА-180, раздвижной 180(45+45)x98, МЛЕЧНЫЙ ПУТЬ ПРЕМИУМ КЕР/ЧЕРНЫЙ';
   if(init){if($('pimg').hidden)$('pnone').textContent=PHT[k];return}
   /* the other kind's photo does not belong here */
-  window._pid=(window._pid||0)+1;photo=null;outPng=null;maskImg=null;pilImg=null;curIdx=-1;lastCat='';$('file').value='';
-  if(k!=='sofa'){$('rc').checked=false;curTex=null;pilTex=null;lowTex=null;lowText='';$('sw').value=''}
+  window._pid=(window._pid||0)+1;photo=null;outPng=null;maskImg=null;pilImg=null;lowImg=null;curIdx=-1;lastCat='';lastArm='';$('file').value='';
+  if(k==='table'||k==='chair'){$('rc').checked=false;curTex=null;pilTex=null;lowTex=null;lowText='';$('sw').value=''}
+  else if(k==='arm'){pilTex=null;pilText='';lowTex=null;lowText=''}
+  /* a model of the other kind (диван or тахта) does not belong here: its name and specs are cleared */
+  if(SOFAK(k)&&specKind&&specKind!==k){for(const f of ['cat','model','gmf','code','dims','sleep','mech','soft'])$(f).value='';$('catlink').textContent='';specKind=null}
   $('pimg').hidden=true;$('pimg').removeAttribute('src');$('ph').style.display='none';
   const pn=$('pnone');pn.hidden=false;pn.textContent=PHT[k];
   render();
-  if(k==='sofa'&&models.length){if(v('cat'))pickModel(true);if(v('fabcol'))applyFabric()}
+  if(SOFAK(k)&&models.length){if(v('cat'))pickModel(true);if(v('fabcol'))applyFabric()}
+  if(k==='arm'&&models.length){if(v('arm'))pickArm(true);if(v('fabcol'))applyFabric()}
   if(k==='table'||k==='chair'){
     /* a 1C line for the other kind (стол vs стул) does not belong here */
     const pk=parse1C(v('tcq')).kind;
@@ -299,18 +322,18 @@ function setKind(k,init){
 }
 for(const r of document.querySelectorAll('input[name=kind]'))r.addEventListener('change',()=>{if(r.checked)setKind(r.value)});
 function render(){
-  $('p_model').textContent=up(v('model'))||'МОДЕЛЬ';
+  $('p_model').textContent=up(v('model'))||'МОДЕЛЬ';$('p_skind').textContent=kind()==='otto'?'Тахта':'Диван';
   $('p_fab').textContent=up(v('fabric'));$('p_col').textContent=up(colorText());
   $('p_gmf').textContent=v('gmf');$('p_code').textContent=v('code');
   for(const k of ['dims','sleep','mech','country','soft'])$('p_'+k).textContent=v(k);
   $('p_war').textContent=v('war');$('p_price').textContent=fmtPrice(v('price'));
-  const ch=kind()==='chair',an=ch?up(v('t_name')):armName();$('p_arm').textContent=an||'НАЗВАНИЕ';$('p_akind').textContent=ch?tcKindLabel():'Кресло';
+  const ch=kind()==='chair',ai=ch?null:armInfo(),an=ch?up(v('t_name')):ai.name,akl=ch?tcKindLabel():ai.kind;$('p_arm').textContent=an||'НАЗВАНИЕ';$('p_akind').textContent=akl;
   $('p_tkind').textContent='Стол';$('p_tname').textContent=up(v('t_name'))||'НАЗВАНИЕ';$('p_tsuf').textContent=v('t_suf')?', '+v('t_suf'):'';
   $('p_tcolor').textContent=up(v('t_color'));$('p_tsize').textContent=v('t_size');$('p_topen').textContent=v('t_open');$('r_topen').hidden=!v('t_open');
   $('p_tmat').textContent=v('t_mat');$('p_tmech').textContent=v('t_mech');$('r_tmech').hidden=!v('t_mech');$('p_tcountry').textContent=v('t_country');
   $('p_twarl').textContent=(v('t_mech')?'Гарантия на механизм':'Гарантия')+':';$('p_twar').textContent=v('t_war');$('p_tprice').textContent=fmtPrice(v('price'));
   const ts=tableSizes(),shs=document.querySelector('.sheet').style;for(const k in ts)shs.setProperty('--'+k,ts[k]);
-  const sz=armSizes(an,fmtPrice(v('price')));$('t3').style.setProperty('--ns',sz.ns);$('pline').style.setProperty('--ps',sz.ps);
+  const sz=armSizes(an,fmtPrice(v('price')),akl);$('t3').style.setProperty('--ns',sz.ns);$('pline').style.setProperty('--ps',sz.ps);
   try{localStorage.setItem('tag_draft',JSON.stringify(Object.fromEntries(F.map(k=>[k,$(k).value]))))}catch(e){}
 }
 function fillSpecs(name){
@@ -349,7 +372,7 @@ const LOWER={27:'fab',28:'fab',53:'fab',54:'fab',49:'fab',46:'keep',52:'keep',20
 const ZONE_TXT={20:['Полоска на подушках: второй цвет','(полоска на спинке и декоративных подушках)','Пусто — полоска как на фото','полоска','полоска на подушках перекрашена вторым цветом']};
 const ZONE_DEF=['Низ: второй цвет','(обивка низа и боковин)','','низ','низ и боковины перекрашены вторым цветом'];
 let lowTex=null,lowText='',lowImg=null;
-const PILLOW_IDX=new Set([0, 2, 6, 7, 8, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 24, 26, 30, 33, 36, 39, 40, 42, 43, 45, 46, 47, 50, 52, 57]);
+const PILLOW_IDX=new Set([0, 2, 6, 7, 8, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 24, 26, 30, 33, 36, 39, 40, 42, 43, 45, 46, 47, 50, 52, 57, 75, 76]);
 /* thin piping (Фиджи): with no second colour it keeps its own colour from the photo; shaded flat, so the fabric around it does not bleed into it */
 const ZONE_OPT={20:{own:'#5c5955',flat:1}};
 const zoneTxt=()=>ZONE_TXT[curIdx]||ZONE_DEF;
@@ -368,12 +391,13 @@ $('lcol').addEventListener('change',()=>applyLower());
 $('lcol').addEventListener('input',()=>{clearTimeout(window._lt);window._lt=setTimeout(()=>applyLower(),500)});
 function applyFabric(){
   const r=parseFab(v('fabcol'));$('fabric').value=r.fab;$('color').value=r.col;
-  showFab($('fablink'),r,'на диван перенесены цвет и фактура ткани');
+  showFab($('fablink'),r,({otto:'на тахту',arm:'на фото'}[kind()]||'на диван')+' перенесены цвет и фактура ткани');
   if(r.c){$('tc').value=r.c[1];$('rc').checked=true;curTex=texOf(r)}else{$('rc').checked=false;curTex=null}
   render();process();
 }
 function applyPillow(){
   const s=v('pcol'),l=$('plink');l.textContent='';
+  if(kind()==='arm'){pilTex=null;pilText='';render();process();return}
   if(!s){pilTex=null;pilText='';if(curIdx>=0&&!PILLOW_IDX.has(curIdx))l.textContent='На фото этой модели нет отдельных подушек.';render();process();return}
   const r=parseFab(s);pilTex=texOf(r);pilText=r.f?(r.fab+(r.col?' цв.'+r.col:'')):s;
   showFab(l,r,'подушки перекрашены отдельно');
@@ -385,12 +409,13 @@ $('pcol').addEventListener('change',applyPillow);
 $('pcol').addEventListener('input',()=>{clearTimeout(window._pt2);window._pt2=setTimeout(applyPillow,500)});
 $('fabcol').addEventListener('change',applyFabric);
 $('fabcol').addEventListener('input',()=>{clearTimeout(window._ft);window._ft=setTimeout(applyFabric,500)});
-const findModel=s=>{s=(s||'').trim();const k=key(s);if(!k)return null;return models.find(x=>x[0]===s)||models.find(x=>key(x[1])===k)||models.find(x=>key(x[0])===k)||models.find(x=>key(x[1]).startsWith(k))||models.find(x=>key(x[0]).includes(k))};
+const findModel=(s,kk)=>{s=(s||'').trim();const q=key(s);if(!q)return null;const L=kmodels(kk||(SOFAK(kind())?kind():'sofa'));
+  return L.find(x=>x[0]===s)||L.find(x=>key(x[1])===q)||L.find(x=>key(x[0])===q)||L.find(x=>key(x[1]).startsWith(q))||L.find(x=>key(x[0]).includes(q))};
 let lastCat='';
 function pickModel(restore){
   const m=findModel(v('cat'));const link=$('catlink');link.textContent='';
   if(!m){$('model').value=v('cat');fillSpecs(v('cat'));link.textContent='Модель не найдена в каталоге: проверьте название или заполните данные вручную.';render();return}
-  const idx=models.indexOf(m);
+  const idx=models.indexOf(m);specKind=kind();try{localStorage.setItem('tag_skind',specKind)}catch(e){}
   const put=(k,val)=>{if(!restore||!v(k))$(k).value=val};
   put('model',m[1]);put('gmf',m[2]);put('dims',m[4]);put('sleep',m[5]);put('mech',m[6]);put('soft',m[7]);put('country','Беларусь');$('war').value='18 месяцев';
   if(!restore)fillSpecs(m[0]);
@@ -401,15 +426,32 @@ function pickModel(restore){
   render();
   curIdx=idx;lastCat=m[0];loadPhoto(idx);
 }
+/* models from 75 on (ottomans, armchairs, benches) come as one file each, photo and masks together: the site holds at most 512 files */
+const BUNDLE_FROM=75;
 function loadPhoto(idx){
   if($('pimg').hidden){$('pnone').hidden=false;$('pnone').textContent='Загружаю фото…'}
-  Promise.all([imgFrom('photos/'+idx+'.jpg'),imgFrom('masks/'+idx+'.png').catch(()=>null),PILLOW_IDX.has(idx)?imgFrom('pillows/'+idx+'.png').catch(()=>null):null,LOWER[idx]?imgFrom('lower/'+idx+'.png').catch(()=>null):null])
+  const bu=idx>=BUNDLE_FROM?getJSON('cat/'+idx+'.json'):null;
+  const part=(k,file,want)=>!want?null:bu?bu.then(b=>b[k]?imgFrom(b[k]).catch(()=>null):null):imgFrom(file).catch(()=>null);
+  Promise.all([bu?bu.then(b=>imgFrom(b.photo)):imgFrom('photos/'+idx+'.jpg'),part('mask','masks/'+idx+'.png',true),part('pillow','pillows/'+idx+'.png',PILLOW_IDX.has(idx)),part('lower','lower/'+idx+'.png',!!LOWER[idx])])
     .then(([i,mk,pk,lk])=>{if(curIdx!==idx)return;photo=i;maskImg=mk;pilImg=pk;lowImg=lk;$('bg').checked=false;applyLower(true);applyPillow()})
     .catch(e=>photoErr('Фото модели не загрузилось ('+(e&&e.message||e)+'). Обновите страницу или загрузите фото вручную.'));
 }
 function photoErr(t){console.error(t);$('pimg').hidden=true;const pn=$('pnone');pn.hidden=false;pn.textContent=t}
 $('cat').addEventListener('change',()=>{if(v('cat')===lastCat&&!$('pimg').hidden)return;pickModel(false)});
-$('cat').addEventListener('input',()=>{const s=v('cat');if(s!==lastCat&&models.some(x=>x[0]===s))pickModel(false)});
+$('cat').addEventListener('input',()=>{const s=v('cat');if(s!==lastCat&&kmodels(SOFAK(kind())?kind():'sofa').some(x=>x[0]===s))pickModel(false)});
+/* armchairs and benches from the catalog: photo and fabric mask load by themselves */
+let lastArm='';
+function pickArm(restore){
+  const m=findModel(v('arm'),'arm'),l=$('armlink');l.textContent='';
+  if(!m){l.textContent=v('arm')?'Этой модели нет в каталоге фабрики: загрузите фото ниже, на ценнике будет «Кресло '+armName()+'».':'Выберите модель из каталога: фото и название подставятся сами.';render();return}
+  const a=document.createElement('a');a.href='https://progres.gomel.by/furniture-catalog/'+m[3];a.target='_blank';a.rel='noopener';a.textContent=m[0];
+  l.append(a,document.createTextNode(' · фото подставлено, на ценнике: «'+mtype(m)+' '+m[1]+'»'));
+  const idx=models.indexOf(m);lastArm=m[0];render();
+  if(restore&&idx===curIdx&&photo)return;
+  curIdx=idx;loadPhoto(idx);
+}
+$('arm').addEventListener('change',()=>{if(v('arm')===lastArm&&!$('pimg').hidden)return;pickArm(false)});
+$('arm').addEventListener('input',()=>{const s=v('arm');if(s!==lastArm&&kmodels('arm').some(x=>x[0]===s))pickArm(false)});
 $('model').addEventListener('change',()=>{fillSpecs(v('model'));render()});
 $('f').addEventListener('input',render);
 $('price').addEventListener('blur',()=>{const p=fmtPrice(v('price'));if(p)$('price').value=p.replace(/\./g,' ');render()});
@@ -600,8 +642,9 @@ async function processInner(){
     const d0=k<1?d.slice():null;
     /* real size of one pixel, so the unevenness and the pattern are drawn at their true scale */
     let bx0=W,bx1=-1;for(let y=0;y<H;y+=2)for(let xx=0;xx<W;xx++)if(m[y*W+xx]>.5){if(xx<bx0)bx0=xx;if(xx>bx1)bx1=xx}
-    const mw=curIdx>=0&&models[curIdx]?parseFloat(String(models[curIdx][4]||'').split('*')[0]):NaN;
-    const mmpx=(mw>300&&mw<9000?mw:2400)/Math.max(50,bx1-bx0+1);
+    const cm=curIdx>=0?models[curIdx]:null,dd=cm?String(cm[4]||'').split('*').map(parseFloat):[],armK=kind()==='arm';
+    const mw=cm?(armK&&dd[1]>0?(dd[0]+dd[1])*.65:dd[0]):NaN;
+    const mmpx=(mw>300&&mw<9000?mw:(armK?1000:2400))/Math.max(50,bx1-bx0+1);
     for(const [wt,wa,tex,AL,sp,fl] of layers){
       let pat=null;if(tex&&tex.pattern&&tex.fi>=0){try{pat=await patternTile(tex.fi,tex.ci)}catch(e){pat=null}}
       const [tk,amp,tsc]=texCfg(tex);const T=amp>0?await getTexF(tk):null;
@@ -781,13 +824,13 @@ function tagCheck(){const k=kind();
     if(!v('t_name')||!v('price'))return{err:'Вставьте строку из 1С (или заполните название стола) и цену.'};
     if(!outPng)return{err:'Нет фото стола: выберите расцветку или загрузите фото.'};
     return{fn:fname('Ценник Стол '+up(v('t_name'))+' '+up(v('t_color')))}}
-  if(k==='arm'||k==='chair'){const ch=k==='chair',name=ch?up(v('t_name')):armName(),kl=ch?tcKindLabel():'Кресло';
-    if(!name||!v('price'))return{err:ch?'Вставьте строку из 1С (или заполните название стула) и цену.':'Заполните название кресла и цену.'};
-    if(!outPng)return{err:ch?'Нет фото стула: выберите расцветку или загрузите фото.':'Загрузите фото кресла.'};
-    return{fn:fname('Ценник '+(ch?kl[0]+kl.slice(1).toLowerCase():'Кресло')+' '+name+(ch&&tcCur?' '+tcCur.it[11][tcCur.ei][0]:''))}}
+  if(k==='arm'||k==='chair'){const ch=k==='chair',ai=ch?null:armInfo(),name=ch?up(v('t_name')):ai.name,kl=ch?tcKindLabel():ai.kind;
+    if(!name||!v('price'))return{err:ch?'Вставьте строку из 1С (или заполните название стула) и цену.':'Выберите модель кресла (или впишите название) и цену.'};
+    if(!outPng)return{err:ch?'Нет фото стула: выберите расцветку или загрузите фото.':'Нет фото: выберите модель из каталога или загрузите фото кресла.'};
+    return{fn:fname('Ценник '+(ch?kl[0]+kl.slice(1).toLowerCase():kl)+' '+name+(ch&&tcCur?' '+tcCur.it[11][tcCur.ei][0]:'')+(!ch&&curTex&&v('fabric')?' '+v('fabric')+' '+v('color'):''))}}
   if(!v('model')||!v('price'))return{err:'Заполните хотя бы название модели и цену.'};
-  if(!outPng)return{err:'Загрузите фото дивана.'};
-  return{fn:fname('Ценник '+v('model')+' '+v('fabric')+' '+v('color'))}}
+  if(!outPng)return{err:k==='otto'?'Загрузите фото тахты.':'Загрузите фото дивана.'};
+  return{fn:fname('Ценник '+(k==='otto'?'Тахта ':'')+v('model')+' '+v('fabric')+' '+v('color'))}}
 let tparts=null;
 async function goTable(){
   const m=$('msg');
@@ -818,14 +861,14 @@ async function goTable(){
 }
 let armXml=null;
 async function goArm(){
-  const m=$('msg'),ch=kind()==='chair',what=ch?'стула':'кресла',name=ch?up(v('t_name')):armName();
+  const m=$('msg'),ch=kind()==='chair',ai=ch?null:armInfo(),name=ch?up(v('t_name')):ai.name;
   const tk=tagCheck();if(tk.err){m.textContent=tk.err;return}
   if(!canSave()){m.textContent='Скачивание недоступно в этом окне. Откройте страницу на claude.ai в браузере.';return}
   $('go').disabled=true;m.textContent='Собираю документ…';
   try{
     await loadTpl();
     if(!armXml)armXml=await getText('arm.xml');
-    const price=fmtPrice(v('price')),sz=armSizes(name,price),kl=ch?tcKindLabel():'Кресло';
+    const kl=ch?tcKindLabel():ai.kind,price=fmtPrice(v('price')),sz=armSizes(name,price,kl);
     const after=Math.max(0,Math.round(((809-.952*sz.ps)-(634.8+1.221*sz.ns))*20));
     const val={KIND:kl,NAME:name,NAME_SZ:String(sz.ns*2),PRICE:price,PRICE_SZ:String(sz.ps*2),AFTER:String(after)};
     const z=new JSZip();
@@ -848,7 +891,8 @@ $('go').addEventListener('click',async()=>{
     await loadTpl();
     const val={MODEL:up(v('model')),FABRIC:up(v('fabric')),COLOR:up(colorText()),GMF:v('gmf'),CODE:v('code'),DIMS:v('dims'),SLEEP:v('sleep'),MECH:v('mech'),COUNTRY:v('country'),SOFT:v('soft'),WARRANTY:v('war'),...splitPrice(fmtPrice(v('price'))),CURRENCY:'сум'};
     const z=new JSZip();
-    for(const [p,t] of Object.entries(parts))z.file(p,p==='word/document.xml'?t.replace(/\{\{([A-Z_]+)\}\}/g,(_,k)=>esc(val[k]??'')):t);
+    const kw=kind()==='otto'?'Тахта':'Диван';
+    for(const [p,t] of Object.entries(parts))z.file(p,p==='word/document.xml'?t.replace('<w:t>Диван</w:t>','<w:t>'+kw+'</w:t>').replace(/\{\{([A-Z_]+)\}\}/g,(_,k)=>esc(val[k]??'')):t);
     z.file('word/media/image1.png',media['image1.png']);z.file('word/media/image3.png',media['image3.png']);z.file('word/media/image2.png',outPng);
     const blob=await z.generateAsync({type:'blob',compression:'DEFLATE'});
     const name=tk.fn;
@@ -896,11 +940,11 @@ try{setKind(localStorage.getItem('tag_kind')||'sofa',true)}catch(e){}
 render();
 Promise.all([
   getJSON('fabrics.json').then(a=>{fabrics=a;$('fabs').innerHTML=a.map(f=>f[3].map(x=>'<option value="'+esc(x[0])+'">'+esc(f[1])+'</option>').join('')).join('')}),
-  getJSON('models.json').then(a=>{models=a;$('cats').innerHTML=a.map(m=>'<option value="'+esc(m[0])+'"></option>').join('')})
+  getJSON('models.json').then(a=>{models=a;fillCats()})
 ]).then(()=>{
   /* restored draft: load photo, fabric and pillows again */
   if(kind()==='table'||kind()==='chair'){loadTC().then(()=>{fillTcList();applyTC(true)});return}
-  if(kind()==='arm')return;
+  if(kind()==='arm'){if(v('arm'))pickArm(true);if(v('fabcol'))applyFabric();return}
   if(v('cat'))pickModel(true);
   if(v('fabcol'))applyFabric();else if(v('pcol'))applyPillow();
 }).catch(e=>{console.error(e);$('catlink').textContent='Каталог не загрузился, обновите страницу.'});
